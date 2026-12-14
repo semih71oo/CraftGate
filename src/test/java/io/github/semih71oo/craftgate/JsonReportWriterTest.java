@@ -84,4 +84,22 @@ class JsonReportWriterTest {
         assertTrue(json.contains("\"status\": \"FAIL\""));
         assertTrue(json.contains("\"limitations\": ["));
     }
+
+    @Test
+    void putsFieldSpecificPluginMetadataGuidanceInJsonRemediation() {
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(false, null,
+                        List.of("Missing required field 'version'. Set version to a non-empty plugin version.")),
+                new MainClassResult(false, null, "Main class check skipped."),
+                new BytecodeVersionResult(true, 65, "21", null, null,
+                        "Bytecode is readable.", null));
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("One or more required plugin.yml fields are missing or invalid."));
+        assertTrue(json.contains("Set version to a non-empty plugin version."));
+        assertTrue(json.contains("\\"remediation\\":"));
+    }
+
 }
