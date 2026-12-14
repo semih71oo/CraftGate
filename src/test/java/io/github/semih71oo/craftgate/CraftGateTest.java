@@ -122,6 +122,7 @@ class CraftGateTest {
         assertTrue(text.contains("CRITICAL:"));
         assertTrue(text.contains("WARNING:"));
         assertTrue(text.contains("INFO:"));
+        assertTrue(text.contains("CRITICAL: 3 | WARNING: 1 | INFO: 0"));
     }
 
     @Test
