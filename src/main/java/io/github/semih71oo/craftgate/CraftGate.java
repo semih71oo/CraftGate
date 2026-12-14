@@ -2,6 +2,7 @@ package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginDescriptor;
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.SeveritySummary;
 import io.github.semih71oo.craftgate.validation.PluginValidator;
 import io.github.semih71oo.craftgate.validation.PluginYmlResult;
 
@@ -339,15 +340,10 @@ public final class CraftGate {
 
 
     private static void printSeveritySummary(Language language, PluginValidationReport report) {
-        int critical = (report.jar().readable() ? 0 : 1)
-                + (report.pluginYml().valid() ? 0 : 1)
-                + (report.mainClass().found() ? 0 : 1);
-        int warning = (report.bytecodeVersion().readable() ? 0 : 1)
-                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0);
-        int total = 4 + (report.bytecodeVersion().targetCompatibilityMessage() != null ? 1 : 0)
-                + (report.pluginYml().descriptor() != null
-                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0);
-        int info = total - critical - warning;
+        SeveritySummary summary = SeveritySummary.from(report);
+        int critical = summary.critical();
+        int warning = summary.warning();
+        int info = summary.info();
 
         if (language == Language.TURKISH) {
             System.out.println("Önem derecesi özeti: KRİTİK: " + critical
