@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Runs the initial read-only validation checks for a Paper plugin JAR.
+ * Runs the read-only validation checks for a Paper plugin JAR.
  *
  * No classes from the inspected JAR are loaded or executed.
  */
@@ -20,7 +20,8 @@ public final class PluginValidator {
             return new PluginValidationReport(
                     jarResult,
                     new PluginYmlResult(false, null, List.of("Skipped because the JAR archive is not readable.")),
-                    new MainClassResult(false, null, "Skipped because the JAR archive is not readable."));
+                    new MainClassResult(false, null, "Skipped because the JAR archive is not readable."),
+                    BytecodeVersionResult.skipped("Skipped because the JAR archive is not readable."));
         }
 
         PluginYmlResult pluginYmlResult = PluginYmlReader.read(path);
@@ -28,10 +29,15 @@ public final class PluginValidator {
             return new PluginValidationReport(
                     jarResult,
                     pluginYmlResult,
-                    new MainClassResult(false, null, "Skipped because plugin.yml metadata is not valid."));
+                    new MainClassResult(false, null, "Skipped because plugin.yml metadata is not valid."),
+                    BytecodeVersionResult.skipped("Skipped because plugin.yml metadata is not valid."));
         }
 
         MainClassResult mainClassResult = MainClassChecker.check(path, pluginYmlResult.descriptor());
-        return new PluginValidationReport(jarResult, pluginYmlResult, mainClassResult);
+        BytecodeVersionResult bytecodeVersionResult =
+                BytecodeVersionChecker.check(path, mainClassResult);
+
+        return new PluginValidationReport(
+                jarResult, pluginYmlResult, mainClassResult, bytecodeVersionResult);
     }
 }
