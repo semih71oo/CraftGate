@@ -9,13 +9,13 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Verifies that the JAR archive can be read.
 - Finds and parses the root-level \`plugin.yml\`.
 - Validates optional `depend`, `softdepend`, and `loadbefore` lists, including malformed entries, duplicates, self-dependencies, and required/optional overlap.
-- Checks the required \`name\`, \`version\`, and \`main\` metadata.
+- Checks the required \`name\`, \`version\`, and \`main\` metadata.\n- Validates an optional, quoted Paper \`api-version\` using the documented numeric \`major.minor\` or \`major.minor.patch\` format (starting at 1.13). If omitted, reports the legacy-metadata warning without failing validation.
 - Checks whether the declared main-class file exists in the JAR.
 - Reads Java class-file headers and reports the highest bytecode version among root-level classes.
 - Excludes \`META-INF/versions/\` entries when determining the base bytecode version of multi-release JARs.
 - Optionally compares the detected bytecode requirement with a selected server Java version.
 
-Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
+API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Requirements
 
