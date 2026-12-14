@@ -107,6 +107,24 @@ class CraftGateTest {
     }
 
     @Test
+    void printsSeveritySummaryInTheSelectedLanguage() {
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+            assertEquals(1, run(new String[]{"missing-plugin.jar"}, "1\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("Severity summary:"));
+        assertTrue(text.contains("CRITICAL:"));
+        assertTrue(text.contains("WARNING:"));
+        assertTrue(text.contains("INFO:"));
+    }
+
+    @Test
     void writesJsonReportWhenRequested() throws Exception {
         Path report = tempDir.resolve("reports").resolve("result.json");
 
