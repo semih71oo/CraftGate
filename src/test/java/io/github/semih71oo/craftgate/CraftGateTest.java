@@ -85,7 +85,7 @@ class CraftGateTest {
         ByteArrayOutputStream englishBytes = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(englishBytes, true, StandardCharsets.UTF_8));
-            assertEquals(0, run(new String[]{"--help"}, "1\\n"));
+            assertEquals(0, run(new String[]{"--help"}, "1\n"));
         } finally {
             System.setOut(originalOut);
         }
@@ -93,7 +93,7 @@ class CraftGateTest {
         ByteArrayOutputStream turkishBytes = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(turkishBytes, true, StandardCharsets.UTF_8));
-            assertEquals(0, run(new String[]{"--help"}, "2\\n"));
+            assertEquals(0, run(new String[]{"--help"}, "2\n"));
         } finally {
             System.setOut(originalOut);
         }
