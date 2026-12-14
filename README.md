@@ -1,6 +1,6 @@
 # CraftGate
 
-CraftGate is a release-quality checker for Minecraft Paper plugin JAR files.
+CraftGate is a beginner-friendly release-quality checker for Minecraft Paper plugin JAR files.
 
 It performs read-only checks and never loads or executes classes from the inspected plugin.
 
@@ -38,22 +38,39 @@ Extract the distribution ZIP. On Linux or macOS:
 ./craftgate-0.1.0-SNAPSHOT/bin/craftgate path/to/plugin.jar
 ```
 
-To check compatibility with a server running Java 21:
-
-```bash
-./craftgate-0.1.0-SNAPSHOT/bin/craftgate --target-java 21 path/to/plugin.jar
-```
-
 On Windows, use `craftgate.bat` in the same way:
 
 ```bat
-craftgate-0.1.0-SNAPSHOT\bin\craftgate.bat --target-java 21 path\to\plugin.jar
+craftgate-0.1.0-SNAPSHOT\\bin\\craftgate.bat plugins\\example.jar
 ```
+
+## Beginner-friendly commands
+
+Show the help screen (English or Turkish command):
+
+```text
+craftgate --help
+craftgate --yardim
+```
+
+Check a plugin against a server's Java version:
+
+```text
+craftgate --target-java 21 plugins/example.jar
+```
+
+If you do not know the Java version or the JAR path, start the guided prompts:
+
+```text
+craftgate --target-java
+```
+
+CraftGate explains how to find the Java version with `java -version`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
 
 The command exits with:
 - `0` when all requested checks pass.
 - `1` when validation finds a problem, including bytecode newer than the selected target.
-- `2` when the command arguments are invalid.
+- `2` when the command arguments or interactive input are invalid.
 
 ## Safety
 

@@ -2,6 +2,8 @@ package io.github.semih71oo.craftgate;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Scanner;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CraftGateTest {
@@ -25,5 +27,23 @@ class CraftGateTest {
     @Test
     void acceptsTargetJavaOptionBeforeJarPath() {
         assertEquals(1, CraftGate.run(new String[]{"--target-java", "21", "missing-plugin.jar"}));
+    }
+
+    @Test
+    void acceptsHelpCommand() {
+        assertEquals(0, CraftGate.run(new String[]{"--help"}));
+        assertEquals(0, CraftGate.run(new String[]{"--yardim"}));
+    }
+
+    @Test
+    void asksForJavaVersionAndJarPathWhenTargetJavaHasNoArguments() {
+        Scanner input = new Scanner("21\nmissing-plugin.jar\n");
+        assertEquals(1, CraftGate.run(new String[]{"--target-java"}, input));
+    }
+
+    @Test
+    void asksOnlyForJarPathWhenJavaVersionIsProvided() {
+        Scanner input = new Scanner("missing-plugin.jar\n");
+        assertEquals(1, CraftGate.run(new String[]{"--target-java", "21"}, input));
     }
 }
