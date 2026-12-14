@@ -18,6 +18,16 @@ It performs read-only checks and never loads or executes classes from the inspec
 
 API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
+## Finding severity
+
+CraftGate labels findings with three severity levels:
+
+- `CRITICAL`: a core validation requirement failed, such as an unreadable JAR, invalid required metadata, or a missing declared main class.
+- `WARNING`: a Java bytecode or selected target-Java compatibility check needs attention. These findings describe compatibility evidence, not a confirmed security vulnerability.
+- `INFO`: a check passed or CraftGate has a non-blocking note, such as omitted optional Paper `api-version` metadata.
+
+JSON check entries include `severity` and a practical `remediation` suggestion. Severity is a prioritization aid; it is not a security score or proof that a plugin is safe or unsafe.
+
 ## Requirements
 
 - Java 21 or newer to run CraftGate.
