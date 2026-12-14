@@ -147,7 +147,8 @@ public final class CraftGate {
                         "JSON rapor yolu geçersiz: " + jsonArgument);
                 return 2;
             }
-            if (jsonPath.equals(jarPath.toAbsolutePath().normalize())) {
+            if (jsonPath.equals(jarPath.toAbsolutePath().normalize())
+                    || sameFileOrCannotVerify(jsonPath, jarPath)) {
                 error(language, "The JSON report path must not overwrite the plugin JAR.",
                         "JSON rapor yolu eklenti JAR dosyasının üzerine yazamaz.");
                 return 2;
@@ -227,6 +228,18 @@ public final class CraftGate {
                 ? "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."
                 : "RESULT: FAIL - Review the findings above.");
         return 1;
+    }
+
+    private static boolean sameFileOrCannotVerify(Path first, Path second) {
+        if (!Files.exists(first) || !Files.exists(second)) {
+            return false;
+        }
+        try {
+            return Files.isSameFile(first, second);
+        } catch (IOException exception) {
+            // Fail closed: do not risk overwriting a file whose identity cannot be verified.
+            return true;
+        }
     }
 
     private static Path defaultLanguageFile() {
