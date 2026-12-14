@@ -170,4 +170,15 @@ class CraftGateTest {
         assertEquals(2, run(new String[]{"--json", samePath.toString(), samePath.toString()}, "1\n"));
     }
 
+
+    @Test
+    void rejectsJsonReportSymlinkThatPointsToJar() throws Exception {
+        Path jar = tempDir.resolve("plugin.jar");
+        Path reportLink = tempDir.resolve("report.json");
+        Files.writeString(jar, "original JAR contents");
+        Files.createSymbolicLink(reportLink, jar);
+
+        assertEquals(2, run(new String[]{"--json", reportLink.toString(), jar.toString()}, "1\n"));
+        assertEquals("original JAR contents", Files.readString(jar));
+    }
 }
