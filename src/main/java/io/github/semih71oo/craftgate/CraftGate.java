@@ -13,6 +13,10 @@ import java.util.Scanner;
  */
 public final class CraftGate {
 
+    private enum Language {
+        TURKISH, ENGLISH
+    }
+
     private CraftGate() {
     }
 
@@ -28,9 +32,11 @@ public final class CraftGate {
     }
 
     static int run(String[] args, Scanner input) {
+        Language language = chooseLanguage(input);
+
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0])
                 || "--yardim".equals(args[0]))) {
-            printHelp();
+            printHelp(language);
             return 0;
         }
 
@@ -45,16 +51,18 @@ public final class CraftGate {
                 try {
                     targetJavaVersion = Integer.parseInt(args[1]);
                 } catch (NumberFormatException exception) {
-                    System.err.println("Java sürümü sayı olmalıdır. Örnek: 21");
+                    error(language, "Java version must be a number. Example: 21.",
+                            "Java sürümü sayı olmalıdır. Örnek: 21.");
                     return 2;
                 }
                 if (targetJavaVersion < 8 || targetJavaVersion > 99) {
-                    System.err.println("Desteklenen Java sürümü aralığı: 8-99.");
+                    error(language, "Supported Java version range: 8-99.",
+                            "Desteklenen Java sürümü aralığı: 8-99.");
                     return 2;
                 }
                 versionIndex = 2;
             } else {
-                targetJavaVersion = askForJavaVersion(input);
+                targetJavaVersion = askForJavaVersion(input, language);
                 if (targetJavaVersion == null) {
                     return 2;
                 }
@@ -63,13 +71,13 @@ public final class CraftGate {
             if (args.length > versionIndex) {
                 jarArgument = args[versionIndex];
             } else {
-                jarArgument = askForJarPath(input);
+                jarArgument = askForJarPath(input, language);
                 if (jarArgument == null) {
                     return 2;
                 }
             }
         } else {
-            printHelp();
+            printHelp(language);
             return 2;
         }
 
@@ -77,60 +85,107 @@ public final class CraftGate {
         try {
             jarPath = Path.of(jarArgument);
         } catch (RuntimeException exception) {
-            System.err.println("Dosya yolu geçersiz: " + jarArgument);
+            error(language, "Invalid file path: " + jarArgument,
+                    "Dosya yolu geçersiz: " + jarArgument);
             return 2;
         }
 
-        System.out.println("CraftGate - Paper eklenti kontrol aracı");
-        System.out.println("Kontrol edilen dosya: " + jarPath.toAbsolutePath().normalize());
+        System.out.println(language == Language.TURKISH
+                ? "CraftGate - Paper eklenti kontrol aracı"
+                : "CraftGate - Paper plugin checker");
+        System.out.println((language == Language.TURKISH ? "Kontrol edilen dosya: " : "Inspecting file: ")
+                + jarPath.toAbsolutePath().normalize());
         if (targetJavaVersion != null) {
-            System.out.println("Hedef sunucu Java sürümü: " + targetJavaVersion);
+            System.out.println((language == Language.TURKISH
+                    ? "Hedef sunucu Java sürümü: " : "Target server Java version: ") + targetJavaVersion);
         }
         System.out.println();
 
         PluginValidationReport report = PluginValidator.validate(jarPath, targetJavaVersion);
-
-        printCheck("JAR dosyası", report.jar().readable(), report.jar().message());
+        printCheck(language, language == Language.TURKISH ? "JAR dosyası" : "JAR archive",
+                report.jar().readable(), localize(report.jar().message(), language));
 
         PluginYmlResult pluginYml = report.pluginYml();
-        printCheck("plugin.yml", pluginYml.valid(),
-                pluginYml.valid() ? "Gerekli bilgiler doğru." : String.join(" ", pluginYml.errors()));
+        printCheck(language, "plugin.yml", pluginYml.valid(),
+                pluginYml.valid()
+                        ? (language == Language.TURKISH ? "Gerekli bilgiler doğru." : "Required metadata is valid.")
+                        : localize(String.join(" ", pluginYml.errors()), language));
 
         PluginDescriptor descriptor = pluginYml.descriptor();
         if (descriptor != null) {
-            System.out.println("  Eklenti adı: " + descriptor.name());
-            System.out.println("  Sürüm: " + descriptor.version());
-            System.out.println("  Ana sınıf: " + descriptor.main());
+            System.out.println("  " + (language == Language.TURKISH ? "Eklenti adı: " : "Plugin name: ")
+                    + descriptor.name());
+            System.out.println("  " + (language == Language.TURKISH ? "Sürüm: " : "Version: ")
+                    + descriptor.version());
+            System.out.println("  " + (language == Language.TURKISH ? "Ana sınıf: " : "Main class: ")
+                    + descriptor.main());
         }
 
-        printCheck("Ana sınıf", report.mainClass().found(), report.mainClass().message());
-        printCheck("Java bytecode sürümü", report.bytecodeVersion().readable(),
-                report.bytecodeVersion().message());
+        printCheck(language, language == Language.TURKISH ? "Ana sınıf" : "Main class",
+                report.mainClass().found(), localize(report.mainClass().message(), language));
+        printCheck(language, language == Language.TURKISH ? "Java bytecode sürümü" : "Java bytecode version",
+                report.bytecodeVersion().readable(), localize(report.bytecodeVersion().message(), language));
         if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
-            printCheck("Hedef Java uyumluluğu",
+            printCheck(language, language == Language.TURKISH
+                            ? "Hedef Java uyumluluğu" : "Target Java compatibility",
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
-                    report.bytecodeVersion().targetCompatibilityMessage());
+                    localize(report.bytecodeVersion().targetCompatibilityMessage(), language));
         }
 
         System.out.println();
         if (report.valid()) {
-            System.out.println("SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı.");
+            System.out.println(language == Language.TURKISH
+                    ? "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."
+                    : "RESULT: PASS - No issues were found by the current checks.");
             return 0;
         }
 
-        System.out.println("SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin.");
+        System.out.println(language == Language.TURKISH
+                ? "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."
+                : "RESULT: FAIL - Review the findings above.");
         return 1;
     }
 
-    private static Integer askForJavaVersion(Scanner input) {
-        System.out.println("Hedef Java sürümünüzü öğrenelim.");
-        System.out.println("Windows'ta Başlat menüsüne CMD yazıp Komut İstemi'ni açın.");
-        System.out.println("Açılan pencereye java -version yazıp Enter'a basın.");
-        System.out.println("Örneğin çıktıda 21.0.2 görüyorsanız sürümünüz 21'dir.");
-        System.out.print("Sunucunuzun Java ana sürümünü girin (ör. 21): ");
+    private static Language chooseLanguage(Scanner input) {
+        System.out.println("==============================================");
+        System.out.println("                  CRAFTGATE");
+        System.out.println("==============================================");
+        System.out.println("Dil seçin / Select language");
+        System.out.println("1. Türkçe");
+        System.out.println("2. English");
+        System.out.print("> ");
 
         if (!input.hasNextLine()) {
-            System.err.println("Girdi alınamadı.");
+            return Language.ENGLISH;
+        }
+        String choice = input.nextLine().trim();
+        if ("1".equals(choice)) {
+            return Language.TURKISH;
+        }
+        if ("2".equals(choice)) {
+            return Language.ENGLISH;
+        }
+        System.out.println("Invalid choice. English will be used. / Geçersiz seçim. English seçildi.");
+        return Language.ENGLISH;
+    }
+
+    private static Integer askForJavaVersion(Scanner input, Language language) {
+        if (language == Language.TURKISH) {
+            System.out.println("Sunucunuzun Java sürümünü öğrenelim.");
+            System.out.println("1. Windows Başlat menüsüne CMD yazıp Komut İstemi'ni açın.");
+            System.out.println("2. java -version yazıp Enter'a basın.");
+            System.out.println("3. 21.0.2 görüyorsanız ana sürümünüz 21'dir.");
+            System.out.print("Sunucunuzun Java ana sürümünü girin (ör. 21): ");
+        } else {
+            System.out.println("Let's find your server's Java version.");
+            System.out.println("1. Open Command Prompt (CMD) from the Windows Start menu.");
+            System.out.println("2. Type java -version and press Enter.");
+            System.out.println("3. If you see 21.0.2, your major version is 21.");
+            System.out.print("Enter your server's Java major version (e.g. 21): ");
+        }
+
+        if (!input.hasNextLine()) {
+            error(language, "No input was received.", "Girdi alınamadı.");
             return null;
         }
         String value = input.nextLine().trim();
@@ -140,19 +195,26 @@ public final class CraftGate {
                 return version;
             }
         } catch (NumberFormatException ignored) {
-            // Show a helpful message below.
+            // Show a localized validation message below.
         }
-        System.err.println("Geçersiz sürüm. Lütfen 8-99 arasında bir sayı girin.");
+        error(language, "Invalid version. Enter a number from 8 to 99.",
+                "Geçersiz sürüm. Lütfen 8-99 arasında bir sayı girin.");
         return null;
     }
 
-    private static String askForJarPath(Scanner input) {
+    private static String askForJarPath(Scanner input, Language language) {
         System.out.println();
-        System.out.println("Şimdi kontrol etmek istediğiniz eklentinin .jar dosyasını belirtin.");
-        System.out.println("İpucu: Dosyayı CMD penceresine sürükleyip bırakabilirsiniz.");
-        System.out.print("JAR dosyasının yolu: ");
+        if (language == Language.TURKISH) {
+            System.out.println("Şimdi kontrol etmek istediğiniz .jar eklenti dosyasını seçin.");
+            System.out.println("İpucu: Dosyayı CMD penceresine sürükleyip bırakabilirsiniz.");
+            System.out.print("JAR dosyasının yolu: ");
+        } else {
+            System.out.println("Now provide the .jar plugin file you want to check.");
+            System.out.println("Tip: You can drag and drop the file into the Command Prompt window.");
+            System.out.print("JAR file path: ");
+        }
         if (!input.hasNextLine()) {
-            System.err.println("Dosya yolu alınamadı.");
+            error(language, "The file path was not provided.", "Dosya yolu alınamadı.");
             return null;
         }
         String path = input.nextLine().trim();
@@ -160,44 +222,113 @@ public final class CraftGate {
             path = path.substring(1, path.length() - 1);
         }
         if (path.isBlank()) {
-            System.err.println("Dosya yolu boş bırakılamaz.");
+            error(language, "The file path cannot be empty.", "Dosya yolu boş bırakılamaz.");
             return null;
         }
         return path;
     }
 
-    private static void printCheck(String name, boolean passed, String message) {
-        System.out.println("[" + (passed ? "BAŞARILI" : "SORUN") + "] " + name + ": " + message);
+    private static void printCheck(Language language, String name, boolean passed, String message) {
+        String status = passed
+                ? (language == Language.TURKISH ? "BAŞARILI" : "PASS")
+                : (language == Language.TURKISH ? "SORUN" : "ISSUE");
+        System.out.println("[" + status + "] " + name + ": " + message);
     }
 
-    private static void printHelp() {
+    private static void error(Language language, String english, String turkish) {
+        System.err.println(language == Language.TURKISH ? turkish : english);
+    }
+
+    private static String localize(String message, Language language) {
+        if (language == Language.ENGLISH) {
+            return message;
+        }
+        return message
+                .replace("No file path was provided.", "Dosya yolu belirtilmedi.")
+                .replace("The path is not a regular file.", "Belirtilen yol geçerli bir dosyayı göstermiyor.")
+                .replace("The file is empty.", "Dosya boş.")
+                .replace("The JAR archive can be read.", "JAR dosyası okunabiliyor.")
+                .replace("The file could not be read as a valid JAR archive.", "Dosya geçerli bir JAR olarak okunamadı.")
+                .replace("The JAR file path is missing or is not a regular file.", "JAR dosyasının yolu eksik veya geçerli bir dosya değil.")
+                .replace("The archive contains more than one root-level plugin.yml entry.", "Arşivde birden fazla kök dizin plugin.yml dosyası var.")
+                .replace("The JAR does not contain a root-level plugin.yml file.", "JAR dosyasında kök dizinde plugin.yml bulunamadı.")
+                .replace("The JAR or its plugin.yml file could not be read.", "JAR dosyası veya plugin.yml okunamadı.")
+                .replace("plugin.yml must contain a YAML mapping at its root.", "plugin.yml dosyasının en üst seviyesi YAML eşlemesi olmalıdır.")
+                .replace("plugin.yml contains invalid or unsupported YAML.", "plugin.yml geçersiz veya desteklenmeyen YAML içeriyor.")
+                .replace("Required field 'name' is missing or is not a non-empty string.", "Zorunlu 'name' alanı eksik veya boş.")
+                .replace("Required field 'version' is missing or is not a non-empty string.", "Zorunlu 'version' alanı eksik veya boş.")
+                .replace("Required field 'main' is missing or is not a non-empty string.", "Zorunlu 'main' alanı eksik veya boş.")
+                .replace("A valid plugin.yml main field is required for this check.", "Bu kontrol için plugin.yml içinde geçerli bir main alanı gerekli.")
+                .replace("The plugin.yml main field is not a valid fully qualified class name.", "plugin.yml içindeki main alanı geçerli bir tam sınıf adı değil.")
+                .replace("The declared main class was not found in the JAR: ", "Belirtilen ana sınıf JAR içinde bulunamadı: ")
+                .replace("The declared main class exists in the JAR.", "Belirtilen ana sınıf JAR içinde mevcut.")
+                .replace("The JAR could not be read while checking the main class.", "Ana sınıf kontrol edilirken JAR okunamadı.")
+                .replace("A valid declared main class is required for this check.", "Bu kontrol için geçerli bir ana sınıf tanımı gerekli.")
+                .replace("Invalid or incomplete Java class-file header found in ", "Geçersiz veya eksik Java sınıf başlığı bulundu: ")
+                .replace("Unsupported class-file version ", "Desteklenmeyen sınıf dosyası sürümü: ")
+                .replace("No root-level Java class files were found in the plugin JAR.", "Eklenti JAR dosyasında kök dizinde Java sınıfı bulunamadı.")
+                .replace("Class-file bytecode could not be read from the plugin JAR.", "Java bytecode bilgisi JAR dosyasından okunamadı.")
+                .replace("The highest root-level class version is ", "Kök dizindeki en yüksek sınıf sürümü: ")
+                .replace("The plugin bytecode is compatible with the selected Java ", "Eklentinin bytecode sürümü seçilen Java sürümüyle uyumlu: ")
+                .replace("The plugin bytecode requires Java ", "Eklenti Java sürümü gerektiriyor: ")
+                .replace(", but the selected target is Java ", ", ancak seçilen hedef Java sürümü: ")
+                .replace("Skipped because the JAR archive is not readable.", "JAR okunamadığı için bu kontrol atlandı.")
+                .replace("Skipped because plugin.yml metadata is not valid.", "plugin.yml bilgileri geçerli olmadığı için bu kontrol atlandı.")
+                .replace("The JAR file path is missing or is not a regular file.", "JAR dosyasının yolu eksik veya geçerli bir dosya değil.");
+    }
+
+    private static void printHelp(Language language) {
         System.out.println("==============================================");
         System.out.println("                  CRAFTGATE");
-        System.out.println("       Minecraft Paper eklenti kontrol aracı");
         System.out.println("==============================================");
-        System.out.println();
-        System.out.println("KOMUTLAR");
-        System.out.println("  craftgate <eklenti.jar>");
-        System.out.println("    Eklentiyi temel kontrollerden geçirir.");
-        System.out.println();
-        System.out.println("  craftgate --target-java <sürüm> <eklenti.jar>");
-        System.out.println("    Eklentinin seçtiğiniz Java sürümüyle uyumunu kontrol eder.");
-        System.out.println();
-        System.out.println("  craftgate --target-java");
-        System.out.println("    Java sürümünüzü ve JAR dosyasını adım adım sorar.");
-        System.out.println();
-        System.out.println("  craftgate --help  (veya --yardim)");
-        System.out.println("    Bu yardım ekranını gösterir.");
-        System.out.println();
-        System.out.println("JAVA SÜRÜMÜNÜ NASIL ÖĞRENİRSİNİZ?");
-        System.out.println("  1. Windows Başlat menüsünde CMD aratıp açın.");
-        System.out.println("  2. java -version komutunu yazıp Enter'a basın.");
-        System.out.println("  3. 21.0.2 gibi bir çıktı görürseniz ana sürüm 21'dir.");
-        System.out.println();
-        System.out.println("ÖRNEK");
-        System.out.println("  craftgate --target-java 21 plugins\ornek.jar");
-        System.out.println();
-        System.out.println("Not: CraftGate eklenti dosyasını çalıştırmaz. Kontroller");
-        System.out.println("dosyanın içeriğini okuyarak yapılır; sonuç güvenlik garantisi değildir.");
+        if (language == Language.TURKISH) {
+            System.out.println("KOMUTLAR");
+            System.out.println("  craftgate <eklenti.jar>");
+            System.out.println("    Eklentiyi temel kontrollerden geçirir.");
+            System.out.println();
+            System.out.println("  craftgate --target-java <sürüm> <eklenti.jar>");
+            System.out.println("    Eklentinin seçtiğiniz Java sürümüyle uyumunu kontrol eder.");
+            System.out.println();
+            System.out.println("  craftgate --target-java");
+            System.out.println("    Java sürümünüzü ve JAR dosyasını adım adım sorar.");
+            System.out.println();
+            System.out.println("  craftgate --help");
+            System.out.println("    Bu yardım ekranını gösterir.");
+            System.out.println();
+            System.out.println("JAVA SÜRÜMÜNÜ NASIL ÖĞRENİRSİNİZ?");
+            System.out.println("  1. Windows Başlat menüsünde CMD aratıp açın.");
+            System.out.println("  2. java -version komutunu yazıp Enter'a basın.");
+            System.out.println("  3. 21.0.2 gibi bir çıktı görürseniz ana sürüm 21'dir.");
+            System.out.println();
+            System.out.println("ÖRNEK");
+            System.out.println("  craftgate --target-java 21 plugins/ornek.jar");
+            System.out.println();
+            System.out.println("Not: CraftGate eklenti dosyasını çalıştırmaz; yalnızca içeriğini inceler.");
+            System.out.println("Başarılı sonuç, eklentinin tamamen güvenli olduğunu garanti etmez.");
+        } else {
+            System.out.println("COMMANDS");
+            System.out.println("  craftgate <plugin.jar>");
+            System.out.println("    Runs the basic checks on a plugin.");
+            System.out.println();
+            System.out.println("  craftgate --target-java <version> <plugin.jar>");
+            System.out.println("    Checks compatibility with the selected Java version.");
+            System.out.println();
+            System.out.println("  craftgate --target-java");
+            System.out.println("    Guides you through selecting Java version and JAR file.");
+            System.out.println();
+            System.out.println("  craftgate --help");
+            System.out.println("    Displays this help screen.");
+            System.out.println();
+            System.out.println("HOW TO FIND YOUR JAVA VERSION");
+            System.out.println("  1. Open Command Prompt (CMD) from the Windows Start menu.");
+            System.out.println("  2. Type java -version and press Enter.");
+            System.out.println("  3. If you see 21.0.2, your major version is 21.");
+            System.out.println();
+            System.out.println("EXAMPLE");
+            System.out.println("  craftgate --target-java 21 plugins/example.jar");
+            System.out.println();
+            System.out.println("Note: CraftGate does not run plugin files; it only inspects their contents.");
+            System.out.println("A passing result does not guarantee that a plugin is completely safe.");
+        }
     }
 }

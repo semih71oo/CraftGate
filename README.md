@@ -7,14 +7,14 @@ It performs read-only checks and never loads or executes classes from the inspec
 ## Current checks
 
 - Verifies that the JAR archive can be read.
-- Finds and parses the root-level `plugin.yml`.
-- Checks the required `name`, `version`, and `main` metadata.
+- Finds and parses the root-level \`plugin.yml\`.
+- Checks the required \`name\`, \`version\`, and \`main\` metadata.
 - Checks whether the declared main-class file exists in the JAR.
 - Reads Java class-file headers and reports the highest bytecode version among root-level classes.
-- Excludes `META-INF/versions/` entries when determining the base bytecode version of multi-release JARs.
+- Excludes \`META-INF/versions/\` entries when determining the base bytecode version of multi-release JARs.
 - Optionally compares the detected bytecode requirement with a selected server Java version.
 
-The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. For multi-release JARs, the target comparison uses root-level classes and excludes versioned entries. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
+The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Requirements
 
@@ -24,53 +24,64 @@ The bytecode check inspects class headers only; it does not analyze every possib
 
 With Gradle 8.14 installed:
 
-```bash
+\`\`\`bash
 gradle clean test distZip
-```
+\`\`\`
 
-The distribution ZIP is created in `build/distributions/`.
+The distribution ZIP is created in \`build/distributions/\`.
 
 ## Run
 
-Extract the distribution ZIP. On Linux or macOS:
+Extract the distribution ZIP. On Windows, use \`craftgate.bat\`:
 
-```bash
-./craftgate-0.1.0-SNAPSHOT/bin/craftgate path/to/plugin.jar
-```
+\`\`\`bat
+craftgate-0.1.0-SNAPSHOT\\bin\\craftgate.bat
+\`\`\`
 
-On Windows, use `craftgate.bat` in the same way:
+On Linux or macOS, use the \`craftgate\` launcher in the \`bin\` directory.
 
-```bat
-craftgate-0.1.0-SNAPSHOT\\bin\\craftgate.bat plugins\\example.jar
-```
+## Language selection
+
+When CraftGate starts, choose a language:
+
+\`\`\`text
+==============================================
+                  CRAFTGATE
+==============================================
+Dil seçin / Select language
+1. Türkçe
+2. English
+>
+\`\`\`
+
+The selected language is used for the help screen, guided prompts, status labels, and validation messages during that run. The language is selected again the next time CraftGate starts.
 
 ## Beginner-friendly commands
 
-Show the help screen (English or Turkish command):
+After choosing a language, show the help screen:
 
-```text
+\`\`\`text
 craftgate --help
-craftgate --yardim
-```
+\`\`\`
 
 Check a plugin against a server's Java version:
 
-```text
+\`\`\`text
 craftgate --target-java 21 plugins/example.jar
-```
+\`\`\`
 
-If you do not know the Java version or the JAR path, start the guided prompts:
+If you do not know the Java version or JAR path, start the guided prompts:
 
-```text
+\`\`\`text
 craftgate --target-java
-```
+\`\`\`
 
-CraftGate explains how to find the Java version with `java -version`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
+CraftGate explains how to find the Java version with \`java -version\`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
 
 The command exits with:
-- `0` when all requested checks pass.
-- `1` when validation finds a problem, including bytecode newer than the selected target.
-- `2` when the command arguments or interactive input are invalid.
+- \`0\` when all requested checks pass.
+- \`1\` when validation finds a problem, including bytecode newer than the selected target.
+- \`2\` when the command arguments or interactive input are invalid.
 
 ## Safety
 
