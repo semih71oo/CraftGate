@@ -114,23 +114,28 @@ final class JsonReportWriter {
         StringBuilder escaped = new StringBuilder("\"");
         for (int i = 0; i < value.length(); i++) {
             char character = value.charAt(i);
-            switch (character) {
-                case '"' -> escaped.append("\\\"");
-                case '\\\\' -> escaped.append("\\\\\\\\");
-                case '\\b' -> escaped.append("\\\\b");
-                case '\\f' -> escaped.append("\\\\f");
-                case '\\n' -> escaped.append("\\\\n");
-                case '\\r' -> escaped.append("\\\\r");
-                case '\\t' -> escaped.append("\\\\t");
-                default -> {
-                    if (character < 0x20) {
-                        escaped.append(String.format("\\\\u%04x", (int) character));
-                    } else {
-                        escaped.append(character);
-                    }
-                }
+            if (character == '"') {
+                escaped.append("\\\"");
+            } else if (character == '\\') {
+                escaped.append("\\\\");
+            } else if (character == '\b') {
+                escaped.append("\\b");
+            } else if (character == '\f') {
+                escaped.append("\\f");
+            } else if (character == '\n') {
+                escaped.append("\\n");
+            } else if (character == '\r') {
+                escaped.append("\\r");
+            } else if (character == '\t') {
+                escaped.append("\\t");
+            } else if (character < 0x20) {
+                escaped.append('\\').append('u')
+                        .append(String.format("%04x", (int) character));
+            } else {
+                escaped.append(character);
             }
         }
         return escaped.append('"').toString();
     }
+}
 }
