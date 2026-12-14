@@ -139,4 +139,3 @@ final class JsonReportWriter {
         return escaped.append('"').toString();
     }
 }
-}
