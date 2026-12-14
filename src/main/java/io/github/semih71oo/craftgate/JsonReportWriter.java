@@ -2,6 +2,7 @@ package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginDescriptor;
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.SeveritySummary;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -59,18 +60,11 @@ final class JsonReportWriter {
         }
         json.append("  ],\n");
 
-        int criticalCount = countFailures(report.jar().readable(), report.pluginYml().valid(),
-                report.mainClass().found());
-        int warningCount = (report.bytecodeVersion().readable() ? 0 : 1)
-                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0);
-        int totalChecks = 4 + (hasTargetCompatibility ? 1 : 0)
-                + (report.pluginYml().descriptor() != null
-                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0);
-        int infoCount = totalChecks - criticalCount - warningCount;
+        SeveritySummary summary = SeveritySummary.from(report);
         json.append("  \"severitySummary\": {\n");
-        field(json, "critical", Integer.toString(criticalCount), true, 2);
-        field(json, "warning", Integer.toString(warningCount), true, 2);
-        field(json, "info", Integer.toString(infoCount), false, 2);
+        field(json, "critical", Integer.toString(summary.critical()), true, 2);
+        field(json, "warning", Integer.toString(summary.warning()), true, 2);
+        field(json, "info", Integer.toString(summary.info()), false, 2);
         json.append("  },\n");
 
         PluginDescriptor descriptor = report.pluginYml().descriptor();
