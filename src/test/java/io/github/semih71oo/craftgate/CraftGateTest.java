@@ -132,7 +132,7 @@ class CraftGateTest {
         Path jar = tempDir.resolve("missing-fields.jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
-            output.write("name: ExamplePlugin\\n".getBytes(StandardCharsets.UTF_8));
+            output.write("name: ExamplePlugin\n".getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
         }
 
@@ -140,7 +140,7 @@ class CraftGateTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-            assertEquals(1, run(new String[]{jar.toString()}, "2\\n"));
+            assertEquals(1, run(new String[]{jar.toString()}, "2\n"));
         } finally {
             System.setOut(originalOut);
         }
