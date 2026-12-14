@@ -29,18 +29,31 @@ final class JsonReportWriter {
         field(json, "result", quote(report.valid() ? "PASS" : "FAIL"), true, 1);
 
         json.append("  \"checks\": [\n");
-        check(json, "jar_archive", report.jar().readable(), report.jar().message(), true);
-        check(json, "plugin_yml", report.pluginYml().valid(),
+        check(json, "jar_archive", report.jar().readable(), "CRITICAL", report.jar().message(),
+                "Provide a readable, non-empty JAR archive.", true);
+        check(json, "plugin_yml", report.pluginYml().valid(), "CRITICAL",
                 report.pluginYml().valid() ? "Required metadata is valid."
-                        : String.join(" ", report.pluginYml().errors()), true);
-        check(json, "main_class", report.mainClass().found(), report.mainClass().message(), true);
+                        : String.join(" ", report.pluginYml().errors()),
+                "Add or correct the required plugin.yml metadata.", true);
+        check(json, "main_class", report.mainClass().found(), "CRITICAL", report.mainClass().message(),
+                "Ensure the declared main class exists inside the JAR.", true);
         boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
-        check(json, "bytecode", report.bytecodeVersion().readable(),
-                report.bytecodeVersion().message(), hasTargetCompatibility);
+        check(json, "bytecode", report.bytecodeVersion().readable(), "WARNING",
+                report.bytecodeVersion().message(),
+                "Verify the class files and build output with the intended Java toolchain.",
+                hasTargetCompatibility || report.pluginYml().descriptor() != null
+                        && report.pluginYml().descriptor().apiVersion() == null);
         if (hasTargetCompatibility) {
             check(json, "target_java_compatibility",
-                    Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
-                    report.bytecodeVersion().targetCompatibilityMessage(), false);
+                    Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()), "WARNING",
+                    report.bytecodeVersion().targetCompatibilityMessage(),
+                    "Build the plugin for a Java version supported by the target server.", false);
+        }
+        if (report.pluginYml().descriptor() != null
+                && report.pluginYml().descriptor().apiVersion() == null) {
+            check(json, "paper_api_version_metadata", true, "INFO",
+                    "The optional api-version field is not specified; Paper may treat this as a legacy plugin.",
+                    "Consider declaring a quoted api-version after verifying the Paper API target.", false);
         }
         json.append("  ],\n");
 
