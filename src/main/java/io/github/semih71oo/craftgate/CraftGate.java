@@ -430,12 +430,6 @@ public final class CraftGate {
             System.out.println("  craftgate --target-java 21 --json <rapor.json> <eklenti.jar>");
             System.out.println("    Java uyumluluğunu kontrol eder ve JSON raporu oluşturur.");
             System.out.println();
-            System.out.println("  craftgate --json <report.json> <plugin.jar>");
-            System.out.println("    Saves the check results to a JSON file.");
-            System.out.println();
-            System.out.println("  craftgate --target-java 21 --json <report.json> <plugin.jar>");
-            System.out.println("    Checks Java compatibility and writes a JSON report.");
-            System.out.println();
             System.out.println("  craftgate --language");
             System.out.println("    Kaydedilmiş dil tercihini değiştirir.");
             System.out.println();
@@ -462,6 +456,12 @@ public final class CraftGate {
             System.out.println();
             System.out.println("  craftgate --target-java");
             System.out.println("    Guides you through selecting Java version and JAR file.");
+            System.out.println();
+            System.out.println("  craftgate --json <report.json> <plugin.jar>");
+            System.out.println("    Saves the check results to a JSON file.");
+            System.out.println();
+            System.out.println("  craftgate --target-java 21 --json <report.json> <plugin.jar>");
+            System.out.println("    Checks Java compatibility and writes a JSON report.");
             System.out.println();
             System.out.println("  craftgate --language");
             System.out.println("    Changes the saved language preference.");
