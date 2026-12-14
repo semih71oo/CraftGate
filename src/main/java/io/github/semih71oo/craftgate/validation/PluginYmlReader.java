@@ -104,6 +104,7 @@ public final class PluginYmlReader {
             String name = requiredString(values, "name", errors);
             String version = requiredString(values, "version", errors);
             String main = requiredString(values, "main", errors);
+            String apiVersion = optionalApiVersion(values, errors);
             List<String> depend = optionalStringList(values, "depend", errors);
             List<String> softdepend = optionalStringList(values, "softdepend", errors);
             List<String> loadbefore = optionalStringList(values, "loadbefore", errors);
@@ -120,12 +121,40 @@ public final class PluginYmlReader {
             }
 
             return new PluginYmlResult(true,
-                    new PluginDescriptor(name, version, main, depend, softdepend, loadbefore), List.of());
+                    new PluginDescriptor(name, version, main, apiVersion, depend, softdepend, loadbefore), List.of());
         } catch (YAMLException exception) {
             return failure(true, "plugin.yml contains invalid or unsupported YAML.");
         }
     }
 
+
+    private static String optionalApiVersion(Map<?, ?> values, List<String> errors) {
+        if (!values.containsKey("api-version")) {
+            return null;
+        }
+
+        Object value = values.get("api-version");
+        if (!(value instanceof String text) || text.isBlank()) {
+            errors.add("Optional field 'api-version' must be a quoted version string such as '1.20.5'.");
+            return null;
+        }
+
+        String version = text.trim();
+        if (!version.matches("[0-9]{1,6}\\.[0-9]{1,6}(\\.[0-9]{1,6})?")) {
+            errors.add("Field 'api-version' must use major.minor or major.minor.patch numeric format.");
+            return null;
+        }
+
+        String[] parts = version.split("\\.");
+        int major = Integer.parseInt(parts[0]);
+        int minor = Integer.parseInt(parts[1]);
+        if (major < 1 || (major == 1 && minor < 13)) {
+            errors.add("Field 'api-version' must be 1.13 or newer.");
+            return null;
+        }
+
+        return version;
+    }
 
     private static List<String> optionalStringList(Map<?, ?> values, String key, List<String> errors) {
         if (!values.containsKey(key)) return List.of();
