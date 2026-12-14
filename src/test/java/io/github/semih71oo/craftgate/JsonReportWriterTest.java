@@ -40,6 +40,10 @@ class JsonReportWriterTest {
         assertTrue(json.contains("\"severity\": \"INFO\""));
         assertTrue(json.contains("\"remediation\":"));
         assertTrue(json.contains("\"paper_api_version_metadata\""));
+        assertTrue(json.contains("\"severitySummary\": {"));
+        assertTrue(json.contains("\"critical\": 0"));
+        assertTrue(json.contains("\"warning\": 0"));
+        assertTrue(json.contains("\"info\": 5"));
     }
 
     @Test
