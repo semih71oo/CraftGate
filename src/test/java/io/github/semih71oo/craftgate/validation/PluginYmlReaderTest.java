@@ -74,7 +74,7 @@ class PluginYmlReaderTest {
 
     @Test
     void rejectsExplicitlyEmptyDependencyFields() throws IOException {
-        Path jar = createJar("name: ExamplePlugin\\nversion: \\"1.0\\"\\nmain: example.Main\\ndepend:\\n");
+        Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\ndepend:\n");
         PluginYmlResult result = PluginYmlReader.read(jar);
         assertFalse(result.valid());
         assertTrue(result.errors().stream().anyMatch(error -> error.contains("must be a YAML list")));
