@@ -98,14 +98,6 @@ final class JsonReportWriter {
         return json.toString();
     }
 
-    private static int countFailures(boolean... checks) {
-        int failures = 0;
-        for (boolean passed : checks) {
-            if (!passed) failures++;
-        }
-        return failures;
-    }
-
     private static void check(StringBuilder json, String id, boolean passed, String severity,
                               String message, String remediation, boolean comma) {
         json.append("    {\n");
