@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CraftGateTest {
     @TempDir
@@ -74,4 +75,24 @@ class CraftGateTest {
 
         assertEquals(2, CraftGate.run(new String[0], new Scanner(""), preference));
     }
+
+    @Test
+    void writesJsonReportWhenRequested() throws Exception {
+        Path report = tempDir.resolve("reports").resolve("result.json");
+
+        assertEquals(1, run(new String[]{"--json", report.toString(), "missing-plugin.jar"}, "1\\n"));
+
+        String json = Files.readString(report);
+        assertTrue(json.contains("\\"schemaVersion\\": 1"));
+        assertTrue(json.contains("\\"result\\": \\"FAIL\\""));
+        assertTrue(json.contains("\\"id\\": \\"jar_archive\\""));
+        assertTrue(json.contains("\\"limitations\\": ["));
+    }
+
+    @Test
+    void rejectsJsonReportPathThatWouldOverwriteJar() {
+        Path samePath = tempDir.resolve("plugin.jar");
+        assertEquals(2, run(new String[]{"--json", samePath.toString(), samePath.toString()}, "1\\n"));
+    }
+
 }
