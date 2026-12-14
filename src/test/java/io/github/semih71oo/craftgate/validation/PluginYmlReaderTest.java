@@ -42,6 +42,7 @@ class PluginYmlReaderTest {
         assertFalse(result.found());
         assertFalse(result.valid());
         assertNull(result.descriptor());
+        assertTrue(result.errors().get(0).contains("root of the plugin JAR"));
     }
 
     @Test
@@ -51,6 +52,7 @@ class PluginYmlReaderTest {
         assertTrue(result.found());
         assertFalse(result.valid());
         assertNull(result.descriptor());
+        assertTrue(result.errors().get(0).contains("indentation"));
     }
 
     @Test
