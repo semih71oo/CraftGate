@@ -56,6 +56,8 @@ public final class CraftGate {
         }
 
         printCheck("Main class", report.mainClass().found(), report.mainClass().message());
+        printCheck("Bytecode version", report.bytecodeVersion().readable(),
+                report.bytecodeVersion().message());
 
         System.out.println();
         if (report.valid()) {
