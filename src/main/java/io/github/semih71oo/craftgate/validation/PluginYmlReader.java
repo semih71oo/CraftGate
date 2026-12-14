@@ -128,8 +128,8 @@ public final class PluginYmlReader {
 
 
     private static List<String> optionalStringList(Map<?, ?> values, String key, List<String> errors) {
+        if (!values.containsKey(key)) return List.of();
         Object value = values.get(key);
-        if (value == null) return List.of();
         if (!(value instanceof List<?> items)) {
             errors.add("Optional field '" + key + "' must be a YAML list of plugin names.");
             return List.of();
