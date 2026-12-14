@@ -36,7 +36,7 @@ public final class PluginYmlReader {
 
     public static PluginYmlResult read(Path path) {
         if (path == null || !Files.isRegularFile(path)) {
-            return failure(false, "The JAR file path is missing or is not a regular file.");
+            return failure(false, "The JAR file path is missing or is not a regular file. Select an existing plugin .jar file.");
         }
 
         try (JarFile jarFile = new JarFile(path.toFile(), false)) {
@@ -47,14 +47,14 @@ public final class PluginYmlReader {
                 JarEntry entry = entries.nextElement();
                 if (PLUGIN_YML.equals(entry.getName()) && !entry.isDirectory()) {
                     if (pluginYml != null) {
-                        return failure(true, "The archive contains more than one root-level plugin.yml entry.");
+                        return failure(true, "The archive contains more than one root-level plugin.yml entry. Keep exactly one plugin.yml file at the JAR root.");
                     }
                     pluginYml = entry;
                 }
             }
 
             if (pluginYml == null) {
-                return failure(false, "The JAR does not contain a root-level plugin.yml file.");
+                return failure(false, "The JAR does not contain a root-level plugin.yml file. Add plugin.yml to the root of the plugin JAR, not inside a subfolder.");
             }
 
             byte[] content;
@@ -64,7 +64,7 @@ public final class PluginYmlReader {
 
             return parse(content);
         } catch (IOException | SecurityException exception) {
-            return failure(false, "The JAR or its plugin.yml file could not be read.");
+            return failure(false, "The JAR or its plugin.yml file could not be read. Verify that the archive is complete and that you have permission to read it.");
         }
     }
 
@@ -97,7 +97,7 @@ public final class PluginYmlReader {
             Object loaded = yaml.load(new String(content, StandardCharsets.UTF_8));
 
             if (!(loaded instanceof Map<?, ?> values)) {
-                return failure(true, "plugin.yml must contain a YAML mapping at its root.");
+                return failure(true, "plugin.yml must contain a YAML mapping at its root. Start with key-value entries such as name: ExamplePlugin.");
             }
 
             List<String> errors = new ArrayList<>();
@@ -123,7 +123,7 @@ public final class PluginYmlReader {
             return new PluginYmlResult(true,
                     new PluginDescriptor(name, version, main, apiVersion, depend, softdepend, loadbefore), List.of());
         } catch (YAMLException exception) {
-            return failure(true, "plugin.yml contains invalid or unsupported YAML.");
+            return failure(true, "plugin.yml contains invalid or unsupported YAML. Check YAML indentation, colons, quotes, and list formatting.");
         }
     }
 
@@ -160,7 +160,7 @@ public final class PluginYmlReader {
         if (!values.containsKey(key)) return List.of();
         Object value = values.get(key);
         if (!(value instanceof List<?> items)) {
-            errors.add("Optional field '" + key + "' must be a YAML list of plugin names.");
+            errors.add("Optional field '" + key + "' must be a YAML list of plugin names. Use a dash for each entry, for example depend:\n  - CoreLib.");
             return List.of();
         }
         List<String> names = new ArrayList<>();
@@ -202,7 +202,7 @@ public final class PluginYmlReader {
     private static String requiredString(Map<?, ?> values, String key, List<String> errors) {
         Object value = values.get(key);
         if (!(value instanceof String text) || text.isBlank()) {
-            errors.add("Required field '" + key + "' is missing or is not a non-empty string.");
+            errors.add("Required field '" + key + "' is missing or is not a non-empty string. Add a non-empty value; main should be a fully qualified Java class name.");
             return null;
         }
         return text.trim();
