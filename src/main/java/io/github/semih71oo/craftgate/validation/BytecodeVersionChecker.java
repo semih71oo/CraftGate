@@ -26,16 +26,17 @@ public final class BytecodeVersionChecker {
     public static BytecodeVersionResult check(
             Path jarPath, MainClassResult mainClass, Integer targetJavaVersion) {
         if (targetJavaVersion != null && (targetJavaVersion < 8 || targetJavaVersion > 99)) {
-            return BytecodeVersionResult.skipped("Target Java version must be between 8 and 99.");
+            return BytecodeVersionResult.skipped(
+                    "Target Java version must be between 8 and 99. Choose the Java version used by the server you are targeting.");
         }
         if (jarPath == null || !Files.isRegularFile(jarPath)) {
             return BytecodeVersionResult.skipped(
-                    "The JAR file path is missing or is not a regular file.");
+                    "The JAR file path is missing or is not a regular file. Select an existing plugin .jar file.");
         }
 
         if (mainClass == null || !mainClass.found() || mainClass.classEntry() == null) {
             return BytecodeVersionResult.skipped(
-                    "A valid declared main class is required for this check.");
+                    "A valid declared main class is required for this check. Fix the plugin.yml main-class finding first.");
         }
 
         try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
@@ -56,13 +57,15 @@ public final class BytecodeVersionChecker {
                     byte[] header = input.readNBytes(CLASS_FILE_HEADER_LENGTH);
                     if (!hasValidHeader(header)) {
                         return BytecodeVersionResult.skipped(
-                                "Invalid or incomplete Java class-file header found in " + name + ".");
+                                "Invalid or incomplete Java class-file header found in " + name
+                                        + ". Rebuild the plugin and check that this JAR entry is a valid compiled .class file.");
                     }
 
                     int major = unsignedShort(header, 6);
                     if (major < 45) {
                         return BytecodeVersionResult.skipped(
-                                "Unsupported class-file version " + major + " found in " + name + ".");
+                                "Unsupported class-file version " + major + " found in " + name
+                                        + ". Rebuild the plugin with a supported Java compiler.");
                     }
 
                     if (major > highestMajor) {
@@ -74,7 +77,7 @@ public final class BytecodeVersionChecker {
 
             if (highestMajor < 0) {
                 return BytecodeVersionResult.skipped(
-                        "No root-level Java class files were found in the plugin JAR.");
+                        "No root-level Java class files were found in the plugin JAR. Check that you selected the built plugin JAR, not a sources or metadata-only archive.");
             }
 
             String javaVersion = toJavaVersion(highestMajor);
@@ -86,7 +89,8 @@ public final class BytecodeVersionChecker {
                         ? "The plugin bytecode is compatible with the selected Java "
                                 + targetJavaVersion + " target."
                         : "The plugin bytecode requires Java " + (highestMajor - 44)
-                                + ", but the selected target is Java " + targetJavaVersion + ".";
+                                + ", but the selected target is Java " + targetJavaVersion
+                                + ". Rebuild the plugin with the target Java version (or an older compatible release).";
             }
 
             return new BytecodeVersionResult(
@@ -101,7 +105,7 @@ public final class BytecodeVersionChecker {
                     compatibilityMessage);
         } catch (IOException | SecurityException exception) {
             return BytecodeVersionResult.skipped(
-                    "Class-file bytecode could not be read from the plugin JAR.");
+                    "Class-file bytecode could not be read from the plugin JAR. Verify that the archive is complete and readable.");
         }
     }
 
