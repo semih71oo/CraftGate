@@ -99,7 +99,7 @@ class JsonReportWriterTest {
 
         assertTrue(json.contains("One or more required plugin.yml fields are missing or invalid."));
         assertTrue(json.contains("Set version to a non-empty plugin version."));
-        assertTrue(json.contains("\\"remediation\\":"));
+        assertTrue(json.contains("\"remediation\":"));
     }
 
 }
