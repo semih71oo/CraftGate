@@ -21,7 +21,7 @@ class JsonReportWriterTest {
                 "Test \"Plugin\"",
                 "1.0\\release",
                 "example.Main",
-                "1.20",
+                null,
                 List.of("Core"),
                 List.of(),
                 List.of());
@@ -37,6 +37,9 @@ class JsonReportWriterTest {
         assertTrue(json.contains("1.0\\\\release"));
         assertTrue(json.contains("readable.\\nNext line."));
         assertTrue(json.contains("Class\\tfound."));
+        assertTrue(json.contains("\\"severity\\": \\"INFO\\""));
+        assertTrue(json.contains("\\"remediation\\":"));
+        assertTrue(json.contains("\\"paper_api_version_metadata\\""));
     }
 
     @Test
