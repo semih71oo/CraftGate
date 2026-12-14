@@ -62,6 +62,7 @@ class BytecodeVersionCheckerTest {
 
         assertFalse(result.readable());
         assertTrue(result.message().contains("Broken.class"));
+        assertTrue(result.message().contains("Rebuild the plugin"));
     }
 
     @Test
