@@ -3,6 +3,9 @@ package io.github.semih71oo.craftgate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Scanner;
@@ -74,6 +77,32 @@ class CraftGateTest {
         assertEquals("ENGLISH", Files.readString(preference));
 
         assertEquals(2, CraftGate.run(new String[0], new Scanner(""), preference));
+    }
+
+    @Test
+    void showsJsonCommandsInBothLocalizedHelpScreens() throws Exception {
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream englishBytes = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(englishBytes, true, StandardCharsets.UTF_8));
+            assertEquals(0, run(new String[]{"--help"}, "1\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        ByteArrayOutputStream turkishBytes = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(turkishBytes, true, StandardCharsets.UTF_8));
+            assertEquals(0, run(new String[]{"--help"}, "2\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String english = englishBytes.toString(StandardCharsets.UTF_8);
+        String turkish = turkishBytes.toString(StandardCharsets.UTF_8);
+        assertTrue(english.contains("craftgate --json <report.json> <plugin.jar>"));
+        assertTrue(turkish.contains("craftgate --json <rapor.json> <eklenti.jar>"));
+        assertTrue(!turkish.contains("Saves the check results to a JSON file."));
     }
 
     @Test
