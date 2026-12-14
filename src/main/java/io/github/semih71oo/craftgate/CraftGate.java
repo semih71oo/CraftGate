@@ -212,6 +212,8 @@ public final class CraftGate {
                     localize(report.bytecodeVersion().targetCompatibilityMessage(), language));
         }
 
+        printSeveritySummary(language, report);
+
         System.out.println();
         if (report.valid()) {
             System.out.println(language == Language.TURKISH
@@ -333,6 +335,27 @@ public final class CraftGate {
             return null;
         }
         return path;
+    }
+
+
+    private static void printSeveritySummary(Language language, PluginValidationReport report) {
+        int critical = (report.jar().readable() ? 0 : 1)
+                + (report.pluginYml().valid() ? 0 : 1)
+                + (report.mainClass().found() ? 0 : 1);
+        int warning = (report.bytecodeVersion().readable() ? 0 : 1)
+                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0);
+        int total = 4 + (report.bytecodeVersion().targetCompatibilityMessage() != null ? 1 : 0)
+                + (report.pluginYml().descriptor() != null
+                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0);
+        int info = total - critical - warning;
+
+        if (language == Language.TURKISH) {
+            System.out.println("Önem derecesi özeti: KRİTİK: " + critical
+                    + " | UYARI: " + warning + " | BİLGİ: " + info);
+        } else {
+            System.out.println("Severity summary: CRITICAL: " + critical
+                    + " | WARNING: " + warning + " | INFO: " + info);
+        }
     }
 
     private static void printCheck(Language language, String name, boolean passed, String message) {
