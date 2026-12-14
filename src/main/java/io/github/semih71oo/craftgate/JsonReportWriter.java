@@ -47,7 +47,9 @@ final class JsonReportWriter {
             check(json, "target_java_compatibility",
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()), "WARNING",
                     report.bytecodeVersion().targetCompatibilityMessage(),
-                    "Build the plugin for a Java version supported by the target server.", false);
+                    "Build the plugin for a Java version supported by the target server.",
+                    report.pluginYml().descriptor() != null
+                            && report.pluginYml().descriptor().apiVersion() == null);
         }
         if (report.pluginYml().descriptor() != null
                 && report.pluginYml().descriptor().apiVersion() == null) {
