@@ -59,41 +59,58 @@ public final class CraftGate {
 
         Integer targetJavaVersion = null;
         String jarArgument = null;
+        String jsonArgument = null;
+        boolean interactiveJava = false;
 
-        if (args.length == 1 && !args[0].isBlank() && !args[0].startsWith("-")) {
-            jarArgument = args[0];
-        } else if (args.length >= 1 && "--target-java".equals(args[0]) && args.length <= 3) {
-            int versionIndex = 1;
-            if (args.length >= 2) {
-                try {
-                    targetJavaVersion = Integer.parseInt(args[1]);
-                } catch (NumberFormatException exception) {
-                    error(language, "Java version must be a number. Example: 21.",
-                            "Java sürümü sayı olmalıdır. Örnek: 21.");
-                    return 2;
-                }
-                if (targetJavaVersion < 8 || targetJavaVersion > 99) {
-                    error(language, "Supported Java version range: 8-99.",
-                            "Desteklenen Java sürümü aralığı: 8-99.");
-                    return 2;
-                }
-                versionIndex = 2;
-            } else {
-                targetJavaVersion = askForJavaVersion(input, language);
-                if (targetJavaVersion == null) {
-                    return 2;
-                }
-            }
+        if (args.length == 0) {
+            printHelp(language);
+            return 2;
+        }
 
-            if (args.length > versionIndex) {
-                jarArgument = args[versionIndex];
-            } else {
-                jarArgument = askForJarPath(input, language);
-                if (jarArgument == null) {
+        for (int index = 0; index < args.length; index++) {
+            String argument = args[index];
+            if ("--target-java".equals(argument)) {
+                if (index + 1 < args.length && !args[index + 1].startsWith("--")) {
+                    try {
+                        targetJavaVersion = Integer.parseInt(args[++index]);
+                    } catch (NumberFormatException exception) {
+                        error(language, "Java version must be a number. Example: 21.",
+                                "Java sürümü sayı olmalıdır. Örnek: 21.");
+                        return 2;
+                    }
+                    if (targetJavaVersion < 8 || targetJavaVersion > 99) {
+                        error(language, "Supported Java version range: 8-99.",
+                                "Desteklenen Java sürümü aralığı: 8-99.");
+                        return 2;
+                    }
+                } else {
+                    interactiveJava = true;
+                }
+            } else if ("--json".equals(argument)) {
+                if (index + 1 >= args.length || args[index + 1].startsWith("--")) {
+                    error(language, "--json requires an output file path.",
+                            "--json seçeneği bir çıktı dosyası yolu gerektirir.");
                     return 2;
                 }
+                jsonArgument = args[++index];
+            } else if (!argument.startsWith("-") && jarArgument == null) {
+                jarArgument = argument;
+            } else {
+                printHelp(language);
+                return 2;
             }
-        } else {
+        }
+
+        if (interactiveJava) {
+            targetJavaVersion = askForJavaVersion(input, language);
+            if (targetJavaVersion == null) {
+                return 2;
+            }
+        }
+        if (jarArgument == null && interactiveJava) {
+            jarArgument = askForJarPath(input, language);
+        }
+        if (jarArgument == null) {
             printHelp(language);
             return 2;
         }
@@ -119,6 +136,32 @@ public final class CraftGate {
         System.out.println();
 
         PluginValidationReport report = PluginValidator.validate(jarPath, targetJavaVersion);
+
+        if (jsonArgument != null) {
+            Path jsonPath;
+            try {
+                jsonPath = Path.of(jsonArgument).toAbsolutePath().normalize();
+            } catch (RuntimeException exception) {
+                error(language, "Invalid JSON report path: " + jsonArgument,
+                        "JSON rapor yolu geçersiz: " + jsonArgument);
+                return 2;
+            }
+            if (jsonPath.equals(jarPath.toAbsolutePath().normalize())) {
+                error(language, "The JSON report path must not overwrite the plugin JAR.",
+                        "JSON rapor yolu eklenti JAR dosyasının üzerine yazamaz.");
+                return 2;
+            }
+            try {
+                Files.createDirectories(jsonPath.getParent());
+                JsonReportWriter.write(jsonPath, jarPath, report);
+                System.out.println((language == Language.TURKISH
+                        ? "JSON raporu kaydedildi: " : "JSON report saved: ") + jsonPath);
+            } catch (IOException | SecurityException exception) {
+                error(language, "Could not write JSON report: " + exception.getMessage(),
+                        "JSON raporu yazılamadı: " + exception.getMessage());
+                return 2;
+            }
+        }
         printCheck(language, language == Language.TURKISH ? "JAR dosyası" : "JAR archive",
                 report.jar().readable(), localize(report.jar().message(), language));
 
@@ -373,6 +416,18 @@ public final class CraftGate {
             System.out.println();
             System.out.println("  craftgate --target-java");
             System.out.println("    Java sürümünüzü ve JAR dosyasını adım adım sorar.");
+            System.out.println();
+            System.out.println("  craftgate --json <rapor.json> <eklenti.jar>");
+            System.out.println("    Kontrol sonuçlarını JSON dosyasına kaydeder.");
+            System.out.println();
+            System.out.println("  craftgate --target-java 21 --json <rapor.json> <eklenti.jar>");
+            System.out.println("    Java uyumluluğunu kontrol eder ve JSON raporu oluşturur.");
+            System.out.println();
+            System.out.println("  craftgate --json <report.json> <plugin.jar>");
+            System.out.println("    Saves the check results to a JSON file.");
+            System.out.println();
+            System.out.println("  craftgate --target-java 21 --json <report.json> <plugin.jar>");
+            System.out.println("    Checks Java compatibility and writes a JSON report.");
             System.out.println();
             System.out.println("  craftgate --language");
             System.out.println("    Kaydedilmiş dil tercihini değiştirir.");
