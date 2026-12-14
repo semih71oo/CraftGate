@@ -136,6 +136,18 @@ public final class CraftGate {
                     + descriptor.version());
             System.out.println("  " + (language == Language.TURKISH ? "Ana sınıf: " : "Main class: ")
                     + descriptor.main());
+            if (!descriptor.depend().isEmpty()) {
+                System.out.println("  " + (language == Language.TURKISH ? "Zorunlu bağımlılıklar: " : "Required dependencies: ")
+                        + String.join(", ", descriptor.depend()));
+            }
+            if (!descriptor.softdepend().isEmpty()) {
+                System.out.println("  " + (language == Language.TURKISH ? "İsteğe bağlı bağımlılıklar: " : "Optional dependencies: ")
+                        + String.join(", ", descriptor.softdepend()));
+            }
+            if (!descriptor.loadbefore().isEmpty()) {
+                System.out.println("  " + (language == Language.TURKISH ? "Önce yüklenmesi gerekenler: " : "Load before: ")
+                        + String.join(", ", descriptor.loadbefore()));
+            }
         }
 
         printCheck(language, language == Language.TURKISH ? "Ana sınıf" : "Main class",
@@ -302,6 +314,20 @@ public final class CraftGate {
                 .replace("Required field 'name' is missing or is not a non-empty string.", "Zorunlu 'name' alanı eksik veya boş.")
                 .replace("Required field 'version' is missing or is not a non-empty string.", "Zorunlu 'version' alanı eksik veya boş.")
                 .replace("Required field 'main' is missing or is not a non-empty string.", "Zorunlu 'main' alanı eksik veya boş.")
+                .replace("Optional field 'depend' must be a YAML list of plugin names.", "'depend' alanı eklenti adlarından oluşan bir YAML listesi olmalıdır.")
+                .replace("Optional field 'softdepend' must be a YAML list of plugin names.", "'softdepend' alanı eklenti adlarından oluşan bir YAML listesi olmalıdır.")
+                .replace("Optional field 'loadbefore' must be a YAML list of plugin names.", "'loadbefore' alanı eklenti adlarından oluşan bir YAML listesi olmalıdır.")
+                .replace("Every entry in 'depend' must be a non-empty string.", "'depend' içindeki her öğe boş olmayan bir metin olmalıdır.")
+                .replace("Every entry in 'softdepend' must be a non-empty string.", "'softdepend' içindeki her öğe boş olmayan bir metin olmalıdır.")
+                .replace("Every entry in 'loadbefore' must be a non-empty string.", "'loadbefore' içindeki her öğe boş olmayan bir metin olmalıdır.")
+                .replace("Duplicate plugin name '", "Tekrarlanan eklenti adı '")
+                .replace(" in 'depend'.", " 'depend' alanında.")
+                .replace(" in 'softdepend'.", " 'softdepend' alanında.")
+                .replace(" in 'loadbefore'.", " 'loadbefore' alanında.")
+                .replace(" cannot list itself in 'depend'.", " kendisini 'depend' içinde listeleyemez.")
+                .replace(" cannot list itself in 'softdepend'.", " kendisini 'softdepend' içinde listeleyemez.")
+                .replace(" cannot list itself in 'loadbefore'.", " kendisini 'loadbefore' içinde listeleyemez.")
+                .replace(" cannot be listed in both 'depend' and 'softdepend'.", " hem 'depend' hem 'softdepend' içinde listelenemez.")
                 .replace("A valid plugin.yml main field is required for this check.", "Bu kontrol için plugin.yml içinde geçerli bir main alanı gerekli.")
                 .replace("The plugin.yml main field is not a valid fully qualified class name.", "plugin.yml içindeki main alanı geçerli bir tam sınıf adı değil.")
                 .replace("The declared main class was not found in the JAR: ", "Belirtilen ana sınıf JAR içinde bulunamadı: ")
