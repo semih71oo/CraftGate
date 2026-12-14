@@ -8,6 +8,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,6 +125,30 @@ class CraftGateTest {
         assertTrue(text.contains("WARNING:"));
         assertTrue(text.contains("INFO:"));
         assertTrue(text.contains("CRITICAL: 3 | WARNING: 1 | INFO: 0"));
+    }
+
+    @Test
+    void localizesFieldSpecificPluginYmlGuidance() throws Exception {
+        Path jar = tempDir.resolve("missing-fields.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("plugin.yml"));
+            output.write("name: ExamplePlugin\\n".getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+        }
+
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+            assertEquals(1, run(new String[]{jar.toString()}, "2\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("'version' alanına boş olmayan bir eklenti sürümü yazın."));
+        assertTrue(text.contains("'main' alanına com.example.MyPlugin gibi tam Java sınıf adını yazın."));
+        assertTrue(!text.contains("Set version to a non-empty plugin version."));
     }
 
     @Test
