@@ -34,8 +34,10 @@ final class JsonReportWriter {
                 "Provide a readable, non-empty JAR archive.", true);
         check(json, "plugin_yml", report.pluginYml().valid(), "CRITICAL",
                 report.pluginYml().valid() ? "Required metadata is valid."
-                        : String.join(" ", report.pluginYml().errors()),
-                "Add or correct the required plugin.yml metadata.", true);
+                        : "One or more required plugin.yml fields are missing or invalid.",
+                report.pluginYml().valid()
+                        ? "No action is required."
+                        : String.join(" ", report.pluginYml().errors()), true);
         check(json, "main_class", report.mainClass().found(), "CRITICAL", report.mainClass().message(),
                 "Ensure the declared main class exists inside the JAR.", true);
         boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
