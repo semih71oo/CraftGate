@@ -181,4 +181,14 @@ class CraftGateTest {
         assertEquals(2, run(new String[]{"--json", reportLink.toString(), jar.toString()}, "1\n"));
         assertEquals("original JAR contents", Files.readString(jar));
     }
+
+    @Test
+    void rejectsDanglingJsonReportSymlink() throws Exception {
+        Path missingJar = tempDir.resolve("not-created.jar");
+        Path reportLink = tempDir.resolve("report.json");
+        Files.createSymbolicLink(reportLink, missingJar);
+
+        assertEquals(2, run(new String[]{"--json", reportLink.toString(), missingJar.toString()}, "1\\n"));
+        assertTrue(!Files.exists(missingJar));
+    }
 }
