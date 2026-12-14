@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -16,16 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginYmlReaderTest {
-
     @TempDir
     Path temporaryDirectory;
 
     @Test
     void readsRequiredMetadataFromPluginYml() throws IOException {
         Path jar = createJar("name: ExamplePlugin\nversion: 1.2.3\nmain: com.example.PluginMain\n");
-
         PluginYmlResult result = PluginYmlReader.read(jar);
-
         assertTrue(result.valid());
         assertEquals("ExamplePlugin", result.descriptor().name());
         assertEquals("1.2.3", result.descriptor().version());
@@ -40,9 +38,7 @@ class PluginYmlReaderTest {
             output.write("No metadata here".getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
         }
-
         PluginYmlResult result = PluginYmlReader.read(jar);
-
         assertFalse(result.found());
         assertFalse(result.valid());
         assertNull(result.descriptor());
@@ -51,9 +47,7 @@ class PluginYmlReaderTest {
     @Test
     void rejectsMalformedYaml() throws IOException {
         Path jar = createJar("name: [unterminated\nversion: 1.0\nmain: example.Main\n");
-
         PluginYmlResult result = PluginYmlReader.read(jar);
-
         assertTrue(result.found());
         assertFalse(result.valid());
         assertNull(result.descriptor());
@@ -62,11 +56,48 @@ class PluginYmlReaderTest {
     @Test
     void reportsMissingRequiredFields() throws IOException {
         Path jar = createJar("name: ExamplePlugin\n");
-
         PluginYmlResult result = PluginYmlReader.read(jar);
-
         assertFalse(result.valid());
         assertEquals(2, result.errors().size());
+    }
+
+    @Test
+    void readsOptionalDependencyLists() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\nversion: 1.0\nmain: example.Main\n"
+                + "depend:\n  - CoreLib\nsoftdepend: [Metrics]\nloadbefore:\n  - OtherPlugin\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertTrue(result.valid());
+        assertEquals(List.of("CoreLib"), result.descriptor().depend());
+        assertEquals(List.of("Metrics"), result.descriptor().softdepend());
+        assertEquals(List.of("OtherPlugin"), result.descriptor().loadbefore());
+    }
+
+    @Test
+    void rejectsDependencyFieldsThatAreNotLists() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\nversion: 1.0\nmain: example.Main\ndepend: CoreLib\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertFalse(result.valid());
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("must be a YAML list")));
+    }
+
+    @Test
+    void rejectsEmptyAndDuplicateDependencyNames() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\nversion: 1.0\nmain: example.Main\n"
+                + "depend: [CoreLib, '', corelib]\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertFalse(result.valid());
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("non-empty string")));
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("Duplicate plugin name")));
+    }
+
+    @Test
+    void rejectsSelfDependencyAndRequiredOptionalOverlap() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\nversion: 1.0\nmain: example.Main\n"
+                + "depend: [CoreLib, ExamplePlugin]\nsoftdepend: [corelib]\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertFalse(result.valid());
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("cannot list itself")));
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("both 'depend' and 'softdepend'")));
     }
 
     private Path createJar(String pluginYml) throws IOException {

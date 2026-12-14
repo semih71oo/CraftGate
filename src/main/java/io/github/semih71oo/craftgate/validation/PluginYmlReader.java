@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
@@ -101,14 +104,69 @@ public final class PluginYmlReader {
             String name = requiredString(values, "name", errors);
             String version = requiredString(values, "version", errors);
             String main = requiredString(values, "main", errors);
+            List<String> depend = optionalStringList(values, "depend", errors);
+            List<String> softdepend = optionalStringList(values, "softdepend", errors);
+            List<String> loadbefore = optionalStringList(values, "loadbefore", errors);
+
+            if (name != null) {
+                addSelfDependencyError(name, "depend", depend, errors);
+                addSelfDependencyError(name, "softdepend", softdepend, errors);
+                addSelfDependencyError(name, "loadbefore", loadbefore, errors);
+            }
+            addOverlapErrors(depend, softdepend, errors);
 
             if (!errors.isEmpty()) {
                 return new PluginYmlResult(true, null, errors);
             }
 
-            return new PluginYmlResult(true, new PluginDescriptor(name, version, main), List.of());
+            return new PluginYmlResult(true,
+                    new PluginDescriptor(name, version, main, depend, softdepend, loadbefore), List.of());
         } catch (YAMLException exception) {
             return failure(true, "plugin.yml contains invalid or unsupported YAML.");
+        }
+    }
+
+
+    private static List<String> optionalStringList(Map<?, ?> values, String key, List<String> errors) {
+        Object value = values.get(key);
+        if (value == null) return List.of();
+        if (!(value instanceof List<?> items)) {
+            errors.add("Optional field '" + key + "' must be a YAML list of plugin names.");
+            return List.of();
+        }
+        List<String> names = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Object item : items) {
+            if (!(item instanceof String text) || text.isBlank()) {
+                errors.add("Every entry in '" + key + "' must be a non-empty string.");
+                continue;
+            }
+            String name = text.trim();
+            if (!seen.add(name.toLowerCase(Locale.ROOT))) {
+                errors.add("Duplicate plugin name '" + name + "' in '" + key + "'.");
+                continue;
+            }
+            names.add(name);
+        }
+        return List.copyOf(names);
+    }
+
+    private static void addSelfDependencyError(String pluginName, String field,
+                                                List<String> dependencies, List<String> errors) {
+        for (String dependency : dependencies) {
+            if (pluginName.equalsIgnoreCase(dependency)) {
+                errors.add("Plugin '" + pluginName + "' cannot list itself in '" + field + "'.");
+            }
+        }
+    }
+
+    private static void addOverlapErrors(List<String> depend, List<String> softdepend, List<String> errors) {
+        Set<String> required = new HashSet<>();
+        for (String name : depend) required.add(name.toLowerCase(Locale.ROOT));
+        for (String name : softdepend) {
+            if (required.contains(name.toLowerCase(Locale.ROOT))) {
+                errors.add("Plugin '" + name + "' cannot be listed in both 'depend' and 'softdepend'.");
+            }
         }
     }
 
