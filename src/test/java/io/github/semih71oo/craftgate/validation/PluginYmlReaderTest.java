@@ -108,6 +108,36 @@ class PluginYmlReaderTest {
         assertTrue(result.errors().stream().anyMatch(error -> error.contains("both 'depend' and 'softdepend'")));
     }
 
+    @Test
+    void readsValidApiVersionFormats() throws IOException {
+        for (String version : List.of("1.13", "1.20.5", "26.3", "26.1.2")) {
+            Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n"
+                    + "api-version: '" + version + "'\\n");
+            PluginYmlResult result = PluginYmlReader.read(jar);
+            assertTrue(result.valid(), "Expected api-version " + version + " to be accepted");
+            assertEquals(version, result.descriptor().apiVersion());
+        }
+    }
+
+    @Test
+    void acceptsOmittedApiVersionAsLegacyMetadata() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertTrue(result.valid());
+        assertNull(result.descriptor().apiVersion());
+    }
+
+    @Test
+    void rejectsMalformedTooOldAndUnquotedApiVersions() throws IOException {
+        for (String apiVersion : List.of("'latest'", "'1.12'", "'1.20.5.1'", "26.3")) {
+            Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n"
+                    + "api-version: " + apiVersion + "\\n");
+            PluginYmlResult result = PluginYmlReader.read(jar);
+            assertFalse(result.valid(), "Expected api-version " + apiVersion + " to be rejected");
+            assertTrue(result.errors().stream().anyMatch(error -> error.contains("api-version")));
+        }
+    }
+
     private Path createJar(String pluginYml) throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
