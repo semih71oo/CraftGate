@@ -40,6 +40,7 @@ class JarValidatorTest {
         JarValidationResult result = JarValidator.validate(jarPath);
 
         assertFalse(result.readable());
+        assertTrue(result.message().contains("complete, uncorrupted"));
     }
 
     @Test
@@ -50,6 +51,7 @@ class JarValidatorTest {
         JarValidationResult result = JarValidator.validate(jarPath);
 
         assertFalse(result.readable());
+        assertTrue(result.message().contains("Rebuild or download"));
     }
 
     @Test
