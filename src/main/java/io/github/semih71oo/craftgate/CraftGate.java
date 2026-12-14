@@ -150,9 +150,9 @@ public final class CraftGate {
         System.out.println("==============================================");
         System.out.println("                  CRAFTGATE");
         System.out.println("==============================================");
-        System.out.println("Dil seçin / Select language");
-        System.out.println("1. Türkçe");
-        System.out.println("2. English");
+        System.out.println("Select Language / Dil Seçin");
+        System.out.println("1. English");
+        System.out.println("2. Türkçe");
         System.out.print("> ");
 
         if (!input.hasNextLine()) {
@@ -160,12 +160,12 @@ public final class CraftGate {
         }
         String choice = input.nextLine().trim();
         if ("1".equals(choice)) {
-            return Language.TURKISH;
-        }
-        if ("2".equals(choice)) {
             return Language.ENGLISH;
         }
-        System.out.println("Invalid choice. English will be used. / Geçersiz seçim. English seçildi.");
+        if ("2".equals(choice)) {
+            return Language.TURKISH;
+        }
+        System.out.println("Invalid choice. English will be used. / Geçersiz seçim. English kullanılacak.");
         return Language.ENGLISH;
     }
 
