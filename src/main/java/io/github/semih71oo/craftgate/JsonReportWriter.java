@@ -34,9 +34,10 @@ final class JsonReportWriter {
                 report.pluginYml().valid() ? "Required metadata is valid."
                         : String.join(" ", report.pluginYml().errors()), true);
         check(json, "main_class", report.mainClass().found(), report.mainClass().message(), true);
+        boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
         check(json, "bytecode", report.bytecodeVersion().readable(),
-                report.bytecodeVersion().message(), false);
-        if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
+                report.bytecodeVersion().message(), hasTargetCompatibility);
+        if (hasTargetCompatibility) {
             check(json, "target_java_compatibility",
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
                     report.bytecodeVersion().targetCompatibilityMessage(), false);
