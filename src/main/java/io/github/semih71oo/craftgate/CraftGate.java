@@ -320,6 +320,7 @@ public final class CraftGate {
                 .replace("Every entry in 'depend' must be a non-empty string.", "'depend' içindeki her öğe boş olmayan bir metin olmalıdır.")
                 .replace("Every entry in 'softdepend' must be a non-empty string.", "'softdepend' içindeki her öğe boş olmayan bir metin olmalıdır.")
                 .replace("Every entry in 'loadbefore' must be a non-empty string.", "'loadbefore' içindeki her öğe boş olmayan bir metin olmalıdır.")
+                .replace("Plugin '", "Eklenti '")
                 .replace("Duplicate plugin name '", "Tekrarlanan eklenti adı '")
                 .replace(" in 'depend'.", " 'depend' alanında.")
                 .replace(" in 'softdepend'.", " 'softdepend' alanında.")
