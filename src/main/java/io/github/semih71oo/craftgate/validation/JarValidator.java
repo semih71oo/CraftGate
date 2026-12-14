@@ -23,16 +23,19 @@ public final class JarValidator {
      */
     public static JarValidationResult validate(Path path) {
         if (path == null) {
-            return new JarValidationResult(false, "No file path was provided.");
+            return new JarValidationResult(false,
+                    "No file path was provided. Select the plugin .jar file you want to inspect.");
         }
 
         if (!Files.isRegularFile(path)) {
-            return new JarValidationResult(false, "The path is not a regular file.");
+            return new JarValidationResult(false,
+                    "The path is not a regular file. Check that you selected an existing plugin .jar file, not a folder.");
         }
 
         try {
             if (Files.size(path) == 0) {
-                return new JarValidationResult(false, "The file is empty.");
+                return new JarValidationResult(false,
+                        "The file is empty. Rebuild or download the plugin JAR, then scan the new file.");
             }
 
             try (JarFile jarFile = new JarFile(path.toFile())) {
@@ -45,7 +48,8 @@ public final class JarValidator {
 
             return new JarValidationResult(true, "The JAR archive can be read.");
         } catch (IOException | SecurityException exception) {
-            return new JarValidationResult(false, "The file could not be read as a valid JAR archive.");
+            return new JarValidationResult(false,
+                    "The file could not be read as a valid JAR archive. Check that the file is a complete, uncorrupted plugin JAR and that you have permission to read it.");
         }
     }
 }
