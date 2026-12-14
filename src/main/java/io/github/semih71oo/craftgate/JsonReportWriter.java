@@ -1,0 +1,136 @@
+package io.github.semih71oo.craftgate;
+
+import io.github.semih71oo.craftgate.validation.PluginDescriptor;
+import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Writes a deterministic JSON representation of a validation report.
+ */
+final class JsonReportWriter {
+
+    private JsonReportWriter() {
+    }
+
+    static void write(Path output, Path jar, PluginValidationReport report) throws IOException {
+        Files.writeString(output, toJson(jar, report), StandardCharsets.UTF_8);
+    }
+
+    static String toJson(Path jar, PluginValidationReport report) {
+        StringBuilder json = new StringBuilder();
+        json.append("{\n");
+        field(json, "schemaVersion", "1", false, 1);
+        field(json, "tool", quote("CraftGate"), true, 1);
+        field(json, "file", quote(jar.toAbsolutePath().normalize().toString()), true, 1);
+        field(json, "result", quote(report.valid() ? "PASS" : "FAIL"), true, 1);
+
+        json.append("  \"checks\": [\n");
+        check(json, "jar_archive", report.jar().readable(), report.jar().message(), true);
+        check(json, "plugin_yml", report.pluginYml().valid(),
+                report.pluginYml().valid() ? "Required metadata is valid."
+                        : String.join(" ", report.pluginYml().errors()), true);
+        check(json, "main_class", report.mainClass().found(), report.mainClass().message(), true);
+        check(json, "bytecode", report.bytecodeVersion().readable(),
+                report.bytecodeVersion().message(), false);
+        if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
+            check(json, "target_java_compatibility",
+                    Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
+                    report.bytecodeVersion().targetCompatibilityMessage(), false);
+        }
+        json.append("  ],\n");
+
+        PluginDescriptor descriptor = report.pluginYml().descriptor();
+        json.append("  \"plugin\": ");
+        if (descriptor == null) {
+            json.append("null,\n");
+        } else {
+            json.append("{\n");
+            field(json, "name", quote(descriptor.name()), true, 2);
+            field(json, "version", quote(descriptor.version()), true, 2);
+            field(json, "main", quote(descriptor.main()), true, 2);
+            field(json, "apiVersion", nullableString(descriptor.apiVersion()), true, 2);
+            field(json, "depend", stringArray(descriptor.depend()), true, 2);
+            field(json, "softdepend", stringArray(descriptor.softdepend()), true, 2);
+            field(json, "loadbefore", stringArray(descriptor.loadbefore()), false, 2);
+            json.append("  },\n");
+        }
+
+        json.append("  \"bytecode\": {\n");
+        field(json, "classFileMajorVersion", nullableNumber(report.bytecodeVersion().classFileMajorVersion()), true, 2);
+        field(json, "javaVersion", nullableString(report.bytecodeVersion().javaVersion()), true, 2);
+        field(json, "targetJavaVersion", nullableNumber(report.bytecodeVersion().targetJavaVersion()), true, 2);
+        field(json, "compatibleWithTarget", nullableBoolean(report.bytecodeVersion().compatibleWithTarget()), false, 2);
+        json.append("  },\n");
+
+        json.append("  \"limitations\": [\n");
+        json.append("    ").append(quote("Static inspection only; plugin code is never loaded or executed.")).append(",\n");
+        json.append("    ").append(quote("A passing report is not a security audit or a guarantee of runtime compatibility.")).append("\n");
+        json.append("  ]\n");
+        json.append("}\n");
+        return json.toString();
+    }
+
+    private static void check(StringBuilder json, String id, boolean passed, String message, boolean comma) {
+        json.append("    {\n");
+        field(json, "id", quote(id), true, 3);
+        field(json, "status", quote(passed ? "PASS" : "FAIL"), true, 3);
+        field(json, "message", quote(message), false, 3);
+        json.append("    }").append(comma ? "," : "").append("\n");
+    }
+
+    private static void field(StringBuilder json, String name, String value, boolean comma, int indent) {
+        json.append("  ".repeat(indent)).append(quote(name)).append(": ").append(value)
+                .append(comma ? "," : "").append("\n");
+    }
+
+    private static String nullableString(String value) {
+        return value == null ? "null" : quote(value);
+    }
+
+    private static String nullableNumber(Number value) {
+        return value == null ? "null" : value.toString();
+    }
+
+    private static String nullableBoolean(Boolean value) {
+        return value == null ? "null" : value.toString();
+    }
+
+    private static String stringArray(Iterable<String> values) {
+        StringBuilder result = new StringBuilder("[");
+        boolean first = true;
+        for (String value : values) {
+            if (!first) result.append(", ");
+            result.append(quote(value));
+            first = false;
+        }
+        return result.append("]").toString();
+    }
+
+    private static String quote(String value) {
+        StringBuilder escaped = new StringBuilder("\"");
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            switch (character) {
+                case '"' -> escaped.append("\\\"");
+                case '\\\\' -> escaped.append("\\\\\\\\");
+                case '\\b' -> escaped.append("\\\\b");
+                case '\\f' -> escaped.append("\\\\f");
+                case '\\n' -> escaped.append("\\\\n");
+                case '\\r' -> escaped.append("\\\\r");
+                case '\\t' -> escaped.append("\\\\t");
+                default -> {
+                    if (character < 0x20) {
+                        escaped.append(String.format("\\\\u%04x", (int) character));
+                    } else {
+                        escaped.append(character);
+                    }
+                }
+            }
+        }
+        return escaped.append('"').toString();
+    }
+}
