@@ -136,6 +136,14 @@ public final class CraftGate {
                     + descriptor.version());
             System.out.println("  " + (language == Language.TURKISH ? "Ana sınıf: " : "Main class: ")
                     + descriptor.main());
+            if (descriptor.apiVersion() != null) {
+                System.out.println("  " + (language == Language.TURKISH ? "Paper API sürümü: " : "Paper API version: ")
+                        + descriptor.apiVersion());
+            } else {
+                System.out.println("  " + (language == Language.TURKISH
+                        ? "UYARI: api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir."
+                        : "WARNING: api-version is not specified; Paper may load this as a legacy plugin."));
+            }
             if (!descriptor.depend().isEmpty()) {
                 System.out.println("  " + (language == Language.TURKISH ? "Zorunlu bağımlılıklar: " : "Required dependencies: ")
                         + String.join(", ", descriptor.depend()));
@@ -311,6 +319,9 @@ public final class CraftGate {
                 .replace("The JAR or its plugin.yml file could not be read.", "JAR dosyası veya plugin.yml okunamadı.")
                 .replace("plugin.yml must contain a YAML mapping at its root.", "plugin.yml dosyasının en üst seviyesi YAML eşlemesi olmalıdır.")
                 .replace("plugin.yml contains invalid or unsupported YAML.", "plugin.yml geçersiz veya desteklenmeyen YAML içeriyor.")
+                .replace("Optional field 'api-version' must be a quoted version string such as '1.20.5'.", "'api-version' alanı '1.20.5' gibi tırnak içinde bir sürüm metni olmalıdır.")
+                .replace("Field 'api-version' must use major.minor or major.minor.patch numeric format.", "'api-version' alanı major.minor veya major.minor.patch sayısal biçiminde olmalıdır.")
+                .replace("Field 'api-version' must be 1.13 or newer.", "'api-version' en az 1.13 olmalıdır.")
                 .replace("Required field 'name' is missing or is not a non-empty string.", "Zorunlu 'name' alanı eksik veya boş.")
                 .replace("Required field 'version' is missing or is not a non-empty string.", "Zorunlu 'version' alanı eksik veya boş.")
                 .replace("Required field 'main' is missing or is not a non-empty string.", "Zorunlu 'main' alanı eksik veya boş.")
