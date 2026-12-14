@@ -4,15 +4,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Enumeration;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Reads the class-file header of the declared main class without loading it.
+ * Inspects class-file headers in a plugin archive without loading classes.
  */
 public final class BytecodeVersionChecker {
 
     private static final int CLASS_FILE_HEADER_LENGTH = 8;
+    private static final String MULTI_RELEASE_PREFIX = "META-INF/versions/";
 
     private BytecodeVersionChecker() {
     }
@@ -29,51 +31,64 @@ public final class BytecodeVersionChecker {
         }
 
         try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
-            JarEntry entry = jarFile.getJarEntry(mainClass.classEntry());
-            if (entry == null || entry.isDirectory()) {
+            int highestMajor = -1;
+            String highestClass = null;
+            Enumeration<JarEntry> entries = jarFile.entries();
+
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (entry.isDirectory()
+                        || !name.endsWith(".class")
+                        || name.startsWith(MULTI_RELEASE_PREFIX)) {
+                    continue;
+                }
+
+                try (InputStream input = jarFile.getInputStream(entry)) {
+                    byte[] header = input.readNBytes(CLASS_FILE_HEADER_LENGTH);
+                    if (!hasValidHeader(header)) {
+                        return BytecodeVersionResult.skipped(
+                                "Invalid or incomplete Java class-file header found in " + name + ".");
+                    }
+
+                    int major = unsignedShort(header, 6);
+                    if (major < 45) {
+                        return BytecodeVersionResult.skipped(
+                                "Unsupported class-file version " + major + " found in " + name + ".");
+                    }
+
+                    if (major > highestMajor) {
+                        highestMajor = major;
+                        highestClass = name;
+                    }
+                }
+            }
+
+            if (highestMajor < 0) {
                 return BytecodeVersionResult.skipped(
-                        "The declared main class entry is unavailable.");
+                        "No root-level Java class files were found in the plugin JAR.");
             }
 
-            try (InputStream input = jarFile.getInputStream(entry)) {
-                byte[] header = input.readNBytes(CLASS_FILE_HEADER_LENGTH);
-                if (header.length != CLASS_FILE_HEADER_LENGTH) {
-                    return BytecodeVersionResult.skipped(
-                            "The declared main class is too short to contain a complete class-file header.");
-                }
-
-                if ((header[0] & 0xFF) != 0xCA
-                        || (header[1] & 0xFF) != 0xFE
-                        || (header[2] & 0xFF) != 0xBA
-                        || (header[3] & 0xFF) != 0xBE) {
-                    return BytecodeVersionResult.skipped(
-                            "The declared main class does not have a valid Java class-file magic number.");
-                }
-
-                int minor = unsignedShort(header, 4);
-                int major = unsignedShort(header, 6);
-                if (major < 45) {
-                    return BytecodeVersionResult.skipped(
-                            "The declared main class uses an unsupported class-file version: " + major + ".");
-                }
-
-                String javaVersion = toJavaVersion(major);
-                String previewNote = minor == 0xFFFF
-                        ? " The class uses preview features."
-                        : "";
-
-                return new BytecodeVersionResult(
-                        true,
-                        major,
-                        javaVersion,
-                        "The declared main class targets " + javaVersion
-                                + " bytecode (class-file major version " + major + ")."
-                                + previewNote);
-            }
+            String javaVersion = toJavaVersion(highestMajor);
+            return new BytecodeVersionResult(
+                    true,
+                    highestMajor,
+                    javaVersion,
+                    "The highest root-level class version is " + javaVersion
+                            + " (class-file major version " + highestMajor
+                            + "), found in " + highestClass + ".");
         } catch (IOException | SecurityException exception) {
             return BytecodeVersionResult.skipped(
-                    "The declared main class bytecode could not be read.");
+                    "Class-file bytecode could not be read from the plugin JAR.");
         }
+    }
+
+    private static boolean hasValidHeader(byte[] header) {
+        return header.length == CLASS_FILE_HEADER_LENGTH
+                && (header[0] & 0xFF) == 0xCA
+                && (header[1] & 0xFF) == 0xFE
+                && (header[2] & 0xFF) == 0xBA
+                && (header[3] & 0xFF) == 0xBE;
     }
 
     private static int unsignedShort(byte[] bytes, int offset) {

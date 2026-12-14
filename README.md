@@ -10,9 +10,10 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Finds and parses the root-level `plugin.yml`.
 - Checks the required `name`, `version`, and `main` metadata.
 - Checks whether the declared main-class file exists in the JAR.
-- Reads the declared main class's class-file header and reports its Java bytecode version.
+- Reads Java class-file headers and reports the highest bytecode version among root-level classes.
+- Excludes `META-INF/versions/` entries when determining the base bytecode version of multi-release JARs.
 
-The bytecode check reports the Java release represented by the declared main class. It does not yet compare every class in the plugin against a user-selected server runtime. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
+The bytecode check inspects class headers only; it does not yet compare the result with a user-selected server runtime or analyze every possible runtime dependency. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Requirements
 
