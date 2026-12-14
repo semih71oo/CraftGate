@@ -61,6 +61,8 @@ class PluginYmlReaderTest {
         PluginYmlResult result = PluginYmlReader.read(jar);
         assertFalse(result.valid());
         assertEquals(2, result.errors().size());
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("Set version to a non-empty plugin version.")));
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("Set main to the fully qualified Java class name")));
     }
 
     @Test
@@ -88,6 +90,7 @@ class PluginYmlReaderTest {
         PluginYmlResult result = PluginYmlReader.read(jar);
         assertFalse(result.valid());
         assertTrue(result.errors().stream().anyMatch(error -> error.contains("must be a YAML list")));
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("depend: [CoreLib]")));
     }
 
     @Test
