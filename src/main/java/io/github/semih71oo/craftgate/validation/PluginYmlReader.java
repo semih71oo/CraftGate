@@ -160,7 +160,7 @@ public final class PluginYmlReader {
         if (!values.containsKey(key)) return List.of();
         Object value = values.get(key);
         if (!(value instanceof List<?> items)) {
-            errors.add("Optional field '" + key + "' must be a YAML list of plugin names. Use a dash for each entry, for example depend:\n  - CoreLib.");
+            errors.add("Optional field '" + key + "' must be a YAML list of plugin names. Use a format such as depend: [CoreLib] or a multi-line YAML list.");
             return List.of();
         }
         List<String> names = new ArrayList<>();
@@ -202,7 +202,13 @@ public final class PluginYmlReader {
     private static String requiredString(Map<?, ?> values, String key, List<String> errors) {
         Object value = values.get(key);
         if (!(value instanceof String text) || text.isBlank()) {
-            errors.add("Required field '" + key + "' is missing or is not a non-empty string. Add a non-empty value; main should be a fully qualified Java class name.");
+            String guidance = switch (key) {
+                case "name" -> " Set name to a non-empty plugin name.";
+                case "version" -> " Set version to a non-empty plugin version.";
+                case "main" -> " Set main to the fully qualified Java class name, for example com.example.MyPlugin.";
+                default -> " Provide a non-empty string value.";
+            };
+            errors.add("Required field '" + key + "' is missing or is not a non-empty string." + guidance);
             return null;
         }
         return text.trim();
