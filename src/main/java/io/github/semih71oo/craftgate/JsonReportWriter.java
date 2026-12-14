@@ -59,6 +59,20 @@ final class JsonReportWriter {
         }
         json.append("  ],\n");
 
+        int criticalCount = countFailures(report.jar().readable(), report.pluginYml().valid(),
+                report.mainClass().found());
+        int warningCount = (report.bytecodeVersion().readable() ? 0 : 1)
+                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0);
+        int totalChecks = 4 + (hasTargetCompatibility ? 1 : 0)
+                + (report.pluginYml().descriptor() != null
+                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0);
+        int infoCount = totalChecks - criticalCount - warningCount;
+        json.append("  \"severitySummary\": {\n");
+        field(json, "critical", Integer.toString(criticalCount), true, 2);
+        field(json, "warning", Integer.toString(warningCount), true, 2);
+        field(json, "info", Integer.toString(infoCount), false, 2);
+        json.append("  },\n");
+
         PluginDescriptor descriptor = report.pluginYml().descriptor();
         json.append("  \"plugin\": ");
         if (descriptor == null) {
@@ -88,6 +102,14 @@ final class JsonReportWriter {
         json.append("  ]\n");
         json.append("}\n");
         return json.toString();
+    }
+
+    private static int countFailures(boolean... checks) {
+        int failures = 0;
+        for (boolean passed : checks) {
+            if (!passed) failures++;
+        }
+        return failures;
     }
 
     private static void check(StringBuilder json, String id, boolean passed, String severity,
