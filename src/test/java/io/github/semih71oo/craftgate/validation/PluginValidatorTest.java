@@ -11,6 +11,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginValidatorTest {
@@ -19,16 +20,19 @@ class PluginValidatorTest {
     Path temporaryDirectory;
 
     @Test
-    void acceptsPluginWithValidMetadataAndMainClassEntry() throws IOException {
+    void acceptsPluginWithValidMetadataMainClassAndBytecodeHeader() throws IOException {
         Path jar = createPluginJar(
                 "name: ExamplePlugin\nversion: 1.0.0\nmain: com.example.PluginMain\n",
-                "com/example/PluginMain.class");
+                "com/example/PluginMain.class",
+                classHeader(65));
 
         PluginValidationReport report = PluginValidator.validate(jar);
 
         assertTrue(report.jar().readable());
         assertTrue(report.pluginYml().valid());
         assertTrue(report.mainClass().found());
+        assertTrue(report.bytecodeVersion().readable());
+        assertEquals("Java 21", report.bytecodeVersion().javaVersion());
         assertTrue(report.valid());
     }
 
@@ -36,13 +40,29 @@ class PluginValidatorTest {
     void rejectsPluginWhenDeclaredMainClassIsMissing() throws IOException {
         Path jar = createPluginJar(
                 "name: ExamplePlugin\nversion: 1.0.0\nmain: com.example.PluginMain\n",
-                "com/example/Other.class");
+                "com/example/Other.class",
+                classHeader(65));
 
         PluginValidationReport report = PluginValidator.validate(jar);
 
         assertTrue(report.jar().readable());
         assertTrue(report.pluginYml().valid());
         assertFalse(report.mainClass().found());
+        assertFalse(report.bytecodeVersion().readable());
+        assertFalse(report.valid());
+    }
+
+    @Test
+    void rejectsPluginWhenMainClassHasInvalidBytecodeHeader() throws IOException {
+        Path jar = createPluginJar(
+                "name: ExamplePlugin\nversion: 1.0.0\nmain: com.example.PluginMain\n",
+                "com/example/PluginMain.class",
+                new byte[]{0x01, 0x02, 0x03});
+
+        PluginValidationReport report = PluginValidator.validate(jar);
+
+        assertTrue(report.mainClass().found());
+        assertFalse(report.bytecodeVersion().readable());
         assertFalse(report.valid());
     }
 
@@ -54,10 +74,11 @@ class PluginValidatorTest {
         PluginValidationReport report = PluginValidator.validate(jar);
 
         assertFalse(report.jar().readable());
+        assertFalse(report.bytecodeVersion().readable());
         assertFalse(report.valid());
     }
 
-    private Path createPluginJar(String pluginYml, String classEntry) throws IOException {
+    private Path createPluginJar(String pluginYml, String classEntry, byte[] classBytes) throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
@@ -65,9 +86,18 @@ class PluginValidatorTest {
             output.closeEntry();
 
             output.putNextEntry(new JarEntry(classEntry));
-            output.write(new byte[]{0x01, 0x02, 0x03});
+            output.write(classBytes);
             output.closeEntry();
         }
         return jar;
+    }
+
+    private byte[] classHeader(int majorVersion) {
+        return new byte[]{
+                (byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE,
+                0x00, 0x00,
+                (byte) ((majorVersion >>> 8) & 0xFF),
+                (byte) (majorVersion & 0xFF)
+        };
     }
 }
