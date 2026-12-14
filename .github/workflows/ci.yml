@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and test
+    name: Build, test, and package
     runs-on: ubuntu-latest
 
     steps:
@@ -29,8 +29,8 @@ jobs:
         with:
           gradle-version: '8.14'
 
-      - name: Run tests
-        run: gradle --no-daemon clean test
+      - name: Run tests and build distribution
+        run: gradle --no-daemon clean test distZip
 
       - name: Upload test reports
         if: always()
@@ -41,3 +41,11 @@ jobs:
             build/reports/tests/test/
             build/test-results/test/
           if-no-files-found: warn
+
+      - name: Upload CraftGate distribution
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftgate-distribution
+          path: build/distributions/*.zip
+          if-no-files-found: error
