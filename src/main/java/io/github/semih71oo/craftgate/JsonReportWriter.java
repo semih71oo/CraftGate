@@ -88,11 +88,14 @@ final class JsonReportWriter {
         return json.toString();
     }
 
-    private static void check(StringBuilder json, String id, boolean passed, String message, boolean comma) {
+    private static void check(StringBuilder json, String id, boolean passed, String severity,
+                              String message, String remediation, boolean comma) {
         json.append("    {\n");
         field(json, "id", quote(id), true, 3);
         field(json, "status", quote(passed ? "PASS" : "FAIL"), true, 3);
-        field(json, "message", quote(message), false, 3);
+        field(json, "severity", quote(passed ? "INFO" : severity), true, 3);
+        field(json, "message", quote(message), true, 3);
+        field(json, "remediation", quote(remediation), false, 3);
         json.append("    }").append(comma ? "," : "").append("\n");
     }
 
