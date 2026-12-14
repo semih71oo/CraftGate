@@ -231,6 +231,10 @@ public final class CraftGate {
     }
 
     private static boolean sameFileOrCannotVerify(Path first, Path second) {
+        // Reject every symbolic link, including dangling links whose targets do not exist yet.
+        if (Files.isSymbolicLink(first)) {
+            return true;
+        }
         if (!Files.exists(first) || !Files.exists(second)) {
             return false;
         }
