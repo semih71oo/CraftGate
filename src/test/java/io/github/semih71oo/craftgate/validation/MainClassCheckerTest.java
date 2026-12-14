@@ -37,6 +37,7 @@ class MainClassCheckerTest {
         MainClassResult result = MainClassChecker.check(jar, descriptor);
 
         assertFalse(result.found());
+        assertTrue(result.message().contains("package and class name"));
         assertEquals("com/example/PluginMain.class", result.classEntry());
     }
 
@@ -48,6 +49,7 @@ class MainClassCheckerTest {
         MainClassResult result = MainClassChecker.check(jar, descriptor);
 
         assertFalse(result.found());
+        assertTrue(result.message().contains("fully qualified class name"));
         assertEquals(null, result.classEntry());
     }
 
