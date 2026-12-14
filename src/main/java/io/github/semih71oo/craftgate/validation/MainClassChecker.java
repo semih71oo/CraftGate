@@ -16,29 +16,34 @@ public final class MainClassChecker {
 
     public static MainClassResult check(Path jarPath, PluginDescriptor descriptor) {
         if (jarPath == null || !Files.isRegularFile(jarPath)) {
-            return new MainClassResult(false, null, "The JAR file path is missing or is not a regular file.");
+            return new MainClassResult(false, null,
+                    "The JAR file path is missing or is not a regular file. Select an existing plugin .jar file.");
         }
 
         if (descriptor == null || descriptor.main() == null || descriptor.main().isBlank()) {
-            return new MainClassResult(false, null, "A valid plugin.yml main field is required for this check.");
+            return new MainClassResult(false, null,
+                    "A valid plugin.yml main field is required for this check. Add the fully qualified main class name to plugin.yml.");
         }
 
         String classEntry = toClassEntry(descriptor.main());
         if (classEntry == null) {
-            return new MainClassResult(false, null, "The plugin.yml main field is not a valid fully qualified class name.");
+            return new MainClassResult(false, null,
+                    "The plugin.yml main field is not a valid fully qualified class name. Use a Java class name such as com.example.MyPlugin, without .class or a file path.");
         }
 
         try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
             JarEntry entry = jarFile.getJarEntry(classEntry);
             if (entry == null || entry.isDirectory()) {
                 return new MainClassResult(false, classEntry,
-                        "The declared main class was not found in the JAR: " + classEntry);
+                        "The declared main class was not found in the JAR: " + classEntry
+                                + ". Check that the package and class name in plugin.yml match the compiled class included in the JAR.");
             }
 
             return new MainClassResult(true, classEntry,
                     "The declared main class exists in the JAR.");
         } catch (IOException | SecurityException exception) {
-            return new MainClassResult(false, classEntry, "The JAR could not be read while checking the main class.");
+            return new MainClassResult(false, classEntry,
+                    "The JAR could not be read while checking the main class. Verify that the archive is complete and readable.");
         }
     }
 
