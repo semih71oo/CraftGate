@@ -184,8 +184,8 @@ public final class CraftGate {
                         + descriptor.apiVersion());
             } else {
                 System.out.println("  " + (language == Language.TURKISH
-                        ? "UYARI: api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir."
-                        : "WARNING: api-version is not specified; Paper may load this as a legacy plugin."));
+                        ? "[INFO] api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir."
+                        : "[INFO] api-version is not specified; Paper may load this as a legacy plugin."));
             }
             if (!descriptor.depend().isEmpty()) {
                 System.out.println("  " + (language == Language.TURKISH ? "Zorunlu bağımlılıklar: " : "Required dependencies: ")
@@ -336,10 +336,17 @@ public final class CraftGate {
     }
 
     private static void printCheck(Language language, String name, boolean passed, String message) {
-        String status = passed
-                ? (language == Language.TURKISH ? "BAŞARILI" : "PASS")
-                : (language == Language.TURKISH ? "SORUN" : "ISSUE");
-        System.out.println("[" + status + "] " + name + ": " + message);
+        String severity;
+        if (passed) {
+            severity = "INFO";
+        } else if (name.toLowerCase().contains("bytecode")
+                || name.toLowerCase().contains("java compatibility")
+                || name.toLowerCase().contains("java uyumluluğu")) {
+            severity = "WARNING";
+        } else {
+            severity = "CRITICAL";
+        }
+        System.out.println("[" + severity + "] " + name + ": " + message);
     }
 
     private static void error(Language language, String english, String turkish) {
