@@ -90,6 +90,7 @@ class CraftGateTest {
             System.setOut(originalOut);
         }
 
+        Files.deleteIfExists(preference());
         ByteArrayOutputStream turkishBytes = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(turkishBytes, true, StandardCharsets.UTF_8));
