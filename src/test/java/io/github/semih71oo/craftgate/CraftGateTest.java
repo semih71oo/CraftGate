@@ -80,7 +80,7 @@ class CraftGateTest {
     void writesJsonReportWhenRequested() throws Exception {
         Path report = tempDir.resolve("reports").resolve("result.json");
 
-        assertEquals(1, run(new String[]{"--json", report.toString(), "missing-plugin.jar"}, "1\\n"));
+        assertEquals(1, run(new String[]{"--json", report.toString(), "missing-plugin.jar"}, "1\n"));
 
         String json = Files.readString(report);
         assertTrue(json.contains("\\"schemaVersion\\": 1"));
