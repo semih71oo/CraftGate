@@ -42,19 +42,27 @@ On Linux or macOS, use the \`craftgate\` launcher in the \`bin\` directory.
 
 ## Language selection
 
-When CraftGate starts, choose a language:
+On the first launch, choose a language:
 
 \`\`\`text
 ==============================================
                   CRAFTGATE
 ==============================================
-Dil seçin / Select language
-1. Türkçe
-2. English
+Select Language / Dil Seçin
+1. English
+2. Türkçe
 >
 \`\`\`
 
-The selected language is used for the help screen, guided prompts, status labels, and validation messages during that run. The language is selected again the next time CraftGate starts.
+CraftGate saves the selection in the user's home directory at \`.craftgate/language\`. Future launches use the saved language automatically.
+
+To change the saved language at any time, run:
+
+\`\`\`text
+craftgate --language
+\`\`\`
+
+This opens the language menu again and saves the new choice.
 
 ## Beginner-friendly commands
 

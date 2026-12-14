@@ -292,6 +292,9 @@ public final class CraftGate {
             System.out.println("  craftgate --target-java");
             System.out.println("    Java sürümünüzü ve JAR dosyasını adım adım sorar.");
             System.out.println();
+            System.out.println("  craftgate --language");
+            System.out.println("    Kaydedilmiş dil tercihini değiştirir.");
+            System.out.println();
             System.out.println("  craftgate --help");
             System.out.println("    Bu yardım ekranını gösterir.");
             System.out.println();
@@ -315,6 +318,9 @@ public final class CraftGate {
             System.out.println();
             System.out.println("  craftgate --target-java");
             System.out.println("    Guides you through selecting Java version and JAR file.");
+            System.out.println();
+            System.out.println("  craftgate --language");
+            System.out.println("    Changes the saved language preference.");
             System.out.println();
             System.out.println("  craftgate --help");
             System.out.println("    Displays this help screen.");
