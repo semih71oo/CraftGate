@@ -23,24 +23,44 @@ public final class CraftGate {
     }
 
     static int run(String[] args) {
-        if (args.length != 1 || args[0].isBlank()) {
+        Integer targetJavaVersion = null;
+        String jarArgument;
+
+        if (args.length == 1 && !args[0].isBlank()) {
+            jarArgument = args[0];
+        } else if (args.length == 3 && "--target-java".equals(args[0])) {
+            try {
+                targetJavaVersion = Integer.parseInt(args[1]);
+            } catch (NumberFormatException exception) {
+                printUsage();
+                return 2;
+            }
+            if (targetJavaVersion < 8 || targetJavaVersion > 99 || args[2].isBlank()) {
+                printUsage();
+                return 2;
+            }
+            jarArgument = args[2];
+        } else {
             printUsage();
             return 2;
         }
 
         Path jarPath;
         try {
-            jarPath = Path.of(args[0]);
+            jarPath = Path.of(jarArgument);
         } catch (RuntimeException exception) {
-            System.err.println("Invalid file path: " + args[0]);
+            System.err.println("Invalid file path: " + jarArgument);
             return 2;
         }
 
         System.out.println("CraftGate - Paper plugin release checker");
         System.out.println("Inspecting: " + jarPath.toAbsolutePath().normalize());
+        if (targetJavaVersion != null) {
+            System.out.println("Target server Java: " + targetJavaVersion);
+        }
         System.out.println();
 
-        PluginValidationReport report = PluginValidator.validate(jarPath);
+        PluginValidationReport report = PluginValidator.validate(jarPath, targetJavaVersion);
 
         printCheck("JAR archive", report.jar().readable(), report.jar().message());
 
@@ -58,6 +78,11 @@ public final class CraftGate {
         printCheck("Main class", report.mainClass().found(), report.mainClass().message());
         printCheck("Bytecode version", report.bytecodeVersion().readable(),
                 report.bytecodeVersion().message());
+        if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
+            printCheck("Target Java compatibility",
+                    Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
+                    report.bytecodeVersion().targetCompatibilityMessage());
+        }
 
         System.out.println();
         if (report.valid()) {
@@ -75,6 +100,7 @@ public final class CraftGate {
 
     private static void printUsage() {
         System.err.println("Usage: craftgate <plugin.jar>");
+        System.err.println("   or: craftgate --target-java <8-99> <plugin.jar>");
         System.err.println("Checks a Paper plugin JAR without loading or executing its code.");
     }
 }

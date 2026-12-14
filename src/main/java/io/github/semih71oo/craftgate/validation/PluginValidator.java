@@ -14,6 +14,10 @@ public final class PluginValidator {
     }
 
     public static PluginValidationReport validate(Path path) {
+        return validate(path, null);
+    }
+
+    public static PluginValidationReport validate(Path path, Integer targetJavaVersion) {
         JarValidationResult jarResult = JarValidator.validate(path);
 
         if (!jarResult.readable()) {
@@ -35,7 +39,7 @@ public final class PluginValidator {
 
         MainClassResult mainClassResult = MainClassChecker.check(path, pluginYmlResult.descriptor());
         BytecodeVersionResult bytecodeVersionResult =
-                BytecodeVersionChecker.check(path, mainClassResult);
+                BytecodeVersionChecker.check(path, mainClassResult, targetJavaVersion);
 
         return new PluginValidationReport(
                 jarResult, pluginYmlResult, mainClassResult, bytecodeVersionResult);

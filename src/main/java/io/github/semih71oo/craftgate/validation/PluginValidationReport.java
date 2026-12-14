@@ -6,7 +6,7 @@ package io.github.semih71oo.craftgate.validation;
  * @param jar archive readability result
  * @param pluginYml plugin.yml metadata result
  * @param mainClass declared main-class entry result
- * @param bytecodeVersion declared main-class bytecode version result
+ * @param bytecodeVersion bytecode version result
  */
 public record PluginValidationReport(
         JarValidationResult jar,
@@ -18,6 +18,7 @@ public record PluginValidationReport(
         return jar.readable()
                 && pluginYml.valid()
                 && mainClass.found()
-                && bytecodeVersion.readable();
+                && bytecodeVersion.readable()
+                && !Boolean.FALSE.equals(bytecodeVersion.compatibleWithTarget());
     }
 }

@@ -20,6 +20,14 @@ public final class BytecodeVersionChecker {
     }
 
     public static BytecodeVersionResult check(Path jarPath, MainClassResult mainClass) {
+        return check(jarPath, mainClass, null);
+    }
+
+    public static BytecodeVersionResult check(
+            Path jarPath, MainClassResult mainClass, Integer targetJavaVersion) {
+        if (targetJavaVersion != null && (targetJavaVersion < 8 || targetJavaVersion > 99)) {
+            return BytecodeVersionResult.skipped("Target Java version must be between 8 and 99.");
+        }
         if (jarPath == null || !Files.isRegularFile(jarPath)) {
             return BytecodeVersionResult.skipped(
                     "The JAR file path is missing or is not a regular file.");
@@ -70,13 +78,27 @@ public final class BytecodeVersionChecker {
             }
 
             String javaVersion = toJavaVersion(highestMajor);
+            Boolean compatible = null;
+            String compatibilityMessage = null;
+            if (targetJavaVersion != null) {
+                compatible = highestMajor - 44 <= targetJavaVersion;
+                compatibilityMessage = compatible
+                        ? "The plugin bytecode is compatible with the selected Java "
+                                + targetJavaVersion + " target."
+                        : "The plugin bytecode requires Java " + (highestMajor - 44)
+                                + ", but the selected target is Java " + targetJavaVersion + ".";
+            }
+
             return new BytecodeVersionResult(
                     true,
                     highestMajor,
                     javaVersion,
+                    targetJavaVersion,
+                    compatible,
                     "The highest root-level class version is " + javaVersion
                             + " (class-file major version " + highestMajor
-                            + "), found in " + highestClass + ".");
+                            + "), found in " + highestClass + ".",
+                    compatibilityMessage);
         } catch (IOException | SecurityException exception) {
             return BytecodeVersionResult.skipped(
                     "Class-file bytecode could not be read from the plugin JAR.");
