@@ -1,0 +1,57 @@
+package io.github.semih71oo.craftgate;
+
+import io.github.semih71oo.craftgate.validation.BytecodeVersionResult;
+import io.github.semih71oo.craftgate.validation.JarValidationResult;
+import io.github.semih71oo.craftgate.validation.MainClassResult;
+import io.github.semih71oo.craftgate.validation.PluginDescriptor;
+import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.PluginYmlResult;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JsonReportWriterTest {
+
+    @Test
+    void escapesQuotesBackslashesAndControlCharacters() {
+        PluginDescriptor descriptor = new PluginDescriptor(
+                "Test \"Plugin\"",
+                "1.0\\release",
+                "example.Main",
+                "1.20",
+                List.of("Core"),
+                List.of(),
+                List.of());
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Archive is readable.\nNext line."),
+                new PluginYmlResult(true, descriptor, List.of()),
+                new MainClassResult(true, "example/Main.class", "Class\tfound."),
+                new BytecodeVersionResult(true, 65, "21", null, null, "Bytecode is readable.", null));
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("Test \\\"Plugin\\\""));
+        assertTrue(json.contains("1.0\\\\release"));
+        assertTrue(json.contains("readable.\\nNext line."));
+        assertTrue(json.contains("Class\\tfound."));
+    }
+
+    @Test
+    void includesTargetCompatibilityCheckWithoutBreakingJsonArrayStructure() {
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(false, null, List.of("Missing metadata.")),
+                new MainClassResult(false, null, "Main class missing."),
+                new BytecodeVersionResult(true, 65, "21", 17, false,
+                        "Bytecode is readable.", "Requires Java 21; target is Java 17."));
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("\"id\": \"target_java_compatibility\""));
+        assertTrue(json.contains("\"status\": \"FAIL\""));
+        assertTrue(json.contains("\"limitations\": ["));
+    }
+}
