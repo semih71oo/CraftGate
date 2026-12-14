@@ -107,7 +107,7 @@ public final class CraftGate {
                 return 2;
             }
         }
-        if (jarArgument == null && interactiveJava) {
+        if (jarArgument == null && (interactiveJava || targetJavaVersion != null)) {
             jarArgument = askForJarPath(input, language);
         }
         if (jarArgument == null) {
