@@ -1,0 +1,73 @@
+package io.github.semih71oo.craftgate.validation;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+
+/**
+ * Checks for the class file named by plugin.yml without loading or executing it.
+ */
+public final class MainClassChecker {
+
+    private MainClassChecker() {
+    }
+
+    public static MainClassResult check(Path jarPath, PluginDescriptor descriptor) {
+        if (jarPath == null || !Files.isRegularFile(jarPath)) {
+            return new MainClassResult(false, null, "The JAR file path is missing or is not a regular file.");
+        }
+
+        if (descriptor == null || descriptor.main() == null || descriptor.main().isBlank()) {
+            return new MainClassResult(false, null, "A valid plugin.yml main field is required for this check.");
+        }
+
+        String classEntry = toClassEntry(descriptor.main());
+        if (classEntry == null) {
+            return new MainClassResult(false, null, "The plugin.yml main field is not a valid fully qualified class name.");
+        }
+
+        try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
+            JarEntry entry = jarFile.getJarEntry(classEntry);
+            if (entry == null || entry.isDirectory()) {
+                return new MainClassResult(false, classEntry,
+                        "The declared main class was not found in the JAR: " + classEntry);
+            }
+
+            return new MainClassResult(true, classEntry,
+                    "The declared main class exists in the JAR.");
+        } catch (IOException | SecurityException exception) {
+            return new MainClassResult(false, classEntry, "The JAR could not be read while checking the main class.");
+        }
+    }
+
+    private static String toClassEntry(String className) {
+        String[] parts = className.split("\\.", -1);
+        if (parts.length < 2) {
+            return null;
+        }
+
+        for (String part : parts) {
+            if (!isValidIdentifier(part)) {
+                return null;
+            }
+        }
+
+        return className.replace('.', '/') + ".class";
+    }
+
+    private static boolean isValidIdentifier(String value) {
+        if (value.isEmpty() || !Character.isJavaIdentifierStart(value.charAt(0))) {
+            return false;
+        }
+
+        for (int index = 1; index < value.length(); index++) {
+            if (!Character.isJavaIdentifierPart(value.charAt(index))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
