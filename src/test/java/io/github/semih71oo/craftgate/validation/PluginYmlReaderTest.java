@@ -63,7 +63,7 @@ class PluginYmlReaderTest {
 
     @Test
     void readsOptionalDependencyLists() throws IOException {
-        Path jar = createJar("name: ExamplePlugin\nversion: 1.0\nmain: example.Main\n"
+        Path jar = createJar("name: ExamplePlugin\nversion: \"1.0\"\nmain: example.Main\n"
                 + "depend:\n  - CoreLib\nsoftdepend: [Metrics]\nloadbefore:\n  - OtherPlugin\n");
         PluginYmlResult result = PluginYmlReader.read(jar);
         assertTrue(result.valid());
