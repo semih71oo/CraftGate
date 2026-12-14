@@ -5,6 +5,9 @@ import io.github.semih71oo.craftgate.validation.PluginValidationReport;
 import io.github.semih71oo.craftgate.validation.PluginValidator;
 import io.github.semih71oo.craftgate.validation.PluginYmlResult;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Scanner;
 
@@ -32,7 +35,21 @@ public final class CraftGate {
     }
 
     static int run(String[] args, Scanner input) {
-        Language language = chooseLanguage(input);
+        return run(args, input, defaultLanguageFile());
+    }
+
+    static int run(String[] args, Scanner input, Path languageFile) {
+        boolean changeLanguage = args.length == 1 && "--language".equals(args[0]);
+        Language language = loadLanguage(languageFile);
+        if (changeLanguage || language == null) {
+            language = chooseLanguage(input);
+            saveLanguage(languageFile, language);
+            if (changeLanguage) {
+                System.out.println(language == Language.TURKISH
+                        ? "Dil tercihi kaydedildi." : "Language preference saved.");
+                return 0;
+            }
+        }
 
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0])
                 || "--yardim".equals(args[0]))) {
@@ -144,6 +161,33 @@ public final class CraftGate {
                 ? "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."
                 : "RESULT: FAIL - Review the findings above.");
         return 1;
+    }
+
+    private static Path defaultLanguageFile() {
+        return Path.of(System.getProperty("user.home"), ".craftgate", "language");
+    }
+
+    private static Language loadLanguage(Path languageFile) {
+        try {
+            if (!Files.isRegularFile(languageFile)) {
+                return null;
+            }
+            String saved = Files.readString(languageFile, StandardCharsets.UTF_8).trim();
+            if ("ENGLISH".equals(saved)) return Language.ENGLISH;
+            if ("TURKISH".equals(saved)) return Language.TURKISH;
+        } catch (IOException | SecurityException ignored) {
+            // Ask the user to choose again if the preference cannot be read.
+        }
+        return null;
+    }
+
+    private static void saveLanguage(Path languageFile, Language language) {
+        try {
+            Files.createDirectories(languageFile.getParent());
+            Files.writeString(languageFile, language.name(), StandardCharsets.UTF_8);
+        } catch (IOException | SecurityException exception) {
+            System.err.println("Could not save language preference. / Dil tercihi kaydedilemedi.");
+        }
     }
 
     private static Language chooseLanguage(Scanner input) {
