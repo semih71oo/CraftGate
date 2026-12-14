@@ -64,9 +64,9 @@ class JsonReportWriterTest {
         assertTrue(summary.critical() == 0);
         assertTrue(summary.warning() == 1);
         assertTrue(summary.info() == 5);
-        assertTrue(json.contains("\\"critical\\": 0"));
-        assertTrue(json.contains("\\"warning\\": 1"));
-        assertTrue(json.contains("\\"info\\": 5"));
+        assertTrue(json.contains("\"critical\": 0"));
+        assertTrue(json.contains("\"warning\": 1"));
+        assertTrue(json.contains("\"info\": 5"));
     }
 
     @Test
