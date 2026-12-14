@@ -47,6 +47,29 @@ class JsonReportWriterTest {
     }
 
     @Test
+    void sharesSeverityCountsForTargetJavaFailureAndOptionalApiVersionNotice() {
+        PluginDescriptor descriptor = new PluginDescriptor(
+                "TestPlugin", "1.0", "example.Main", null,
+                List.of(), List.of(), List.of());
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(true, descriptor, List.of()),
+                new MainClassResult(true, "example/Main.class", "Found."),
+                new BytecodeVersionResult(true, 65, "21", 17, false,
+                        "Bytecode is readable.", "Requires Java 21; target is Java 17."));
+
+        var summary = io.github.semih71oo.craftgate.validation.SeveritySummary.from(report);
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(summary.critical() == 0);
+        assertTrue(summary.warning() == 1);
+        assertTrue(summary.info() == 5);
+        assertTrue(json.contains("\\"critical\\": 0"));
+        assertTrue(json.contains("\\"warning\\": 1"));
+        assertTrue(json.contains("\\"info\\": 5"));
+    }
+
+    @Test
     void includesTargetCompatibilityCheckWithoutBreakingJsonArrayStructure() {
         PluginValidationReport report = new PluginValidationReport(
                 new JarValidationResult(true, "Readable."),
