@@ -22,16 +22,31 @@ import java.util.jar.JarFile;
  */
 public final class SuspiciousApiScanner {
 
-    private static final int MAX_CLASSES = 10_000;
-    private static final int MAX_ENTRIES = 50_000;
-    private static final int MAX_FINDINGS = 1_000;
-    private static final int MAX_CLASS_BYTES = 2 * 1024 * 1024;
-    private static final long MAX_TOTAL_CLASS_BYTES = 64L * 1024 * 1024;
+    private static final ScanLimits DEFAULT_LIMITS =
+            new ScanLimits(10_000, 50_000, 1_000, 2 * 1024 * 1024, 64L * 1024 * 1024);
+
+    record ScanLimits(
+            int maxClasses,
+            int maxEntries,
+            int maxFindings,
+            int maxClassBytes,
+            long maxTotalClassBytes) {
+        ScanLimits {
+            if (maxClasses < 1 || maxEntries < 1 || maxFindings < 1
+                    || maxClassBytes < 1 || maxTotalClassBytes < 1) {
+                throw new IllegalArgumentException("Scan limits must be positive.");
+            }
+        }
+    }
 
     private SuspiciousApiScanner() {
     }
 
     public static SuspiciousApiScanResult scan(java.nio.file.Path jarPath) {
+        return scan(jarPath, DEFAULT_LIMITS);
+    }
+
+    static SuspiciousApiScanResult scan(java.nio.file.Path jarPath, ScanLimits limits) {
         List<SuspiciousApiScanResult.Finding> findings = new ArrayList<>();
         int scanned = 0;
         int scannedEntries = 0;
@@ -41,7 +56,7 @@ public final class SuspiciousApiScanner {
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();
-                if (++scannedEntries > MAX_ENTRIES) {
+                if (++scannedEntries > limits.maxEntries()) {
                     return inconclusive(scanned, findings,
                             "The archive-entry safety limit was reached; the scan is incomplete.");
                 }
@@ -50,28 +65,28 @@ public final class SuspiciousApiScanner {
                 }
                 inspectResourceName(entry.getName(), findings);
                 inspectFileType(entry.getName(), findings);
-                if (findings.size() > MAX_FINDINGS) {
-                    return inconclusive(scanned, findings.subList(0, MAX_FINDINGS),
+                if (findings.size() > limits.maxFindings()) {
+                    return inconclusive(scanned, findings.subList(0, limits.maxFindings()),
                             "The finding-count safety limit was reached; the scan is incomplete.");
                 }
                 if (!entry.getName().endsWith(".class")) {
                     continue;
                 }
-                if (++scanned > MAX_CLASSES) {
+                if (++scanned > limits.maxClasses()) {
                     return inconclusive(scanned - 1, findings,
                             "The class-count safety limit was reached; the scan is incomplete.");
                 }
 
                 byte[] classBytes;
                 try (InputStream input = jar.getInputStream(entry)) {
-                    classBytes = readLimited(input, MAX_CLASS_BYTES);
+                    classBytes = readLimited(input, limits.maxClassBytes());
                 }
                 if (classBytes == null) {
                     return inconclusive(scanned, findings,
                             "A class file exceeded the per-file size limit; the scan is incomplete.");
                 }
                 totalBytes += classBytes.length;
-                if (totalBytes > MAX_TOTAL_CLASS_BYTES) {
+                if (totalBytes > limits.maxTotalClassBytes()) {
                     return inconclusive(scanned, findings,
                             "The total class-data safety limit was reached; the scan is incomplete.");
                 }
@@ -84,8 +99,8 @@ public final class SuspiciousApiScanner {
                             "A class file could not be parsed safely: " + entry.getName());
                 }
                 inspect(entry.getName(), parsedClass, findings);
-                if (findings.size() > MAX_FINDINGS) {
-                    return inconclusive(scanned, findings.subList(0, MAX_FINDINGS),
+                if (findings.size() > limits.maxFindings()) {
+                    return inconclusive(scanned, findings.subList(0, limits.maxFindings()),
                             "The finding-count safety limit was reached; the scan is incomplete.");
                 }
             }
