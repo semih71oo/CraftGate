@@ -76,14 +76,14 @@ public final class SuspiciousApiScanner {
                             "The total class-data safety limit was reached; the scan is incomplete.");
                 }
 
-                Set<String> constants;
+                ParsedClass parsedClass;
                 try {
-                    constants = readUtf8Constants(classBytes);
+                    parsedClass = readClassReferences(classBytes);
                 } catch (IOException | RuntimeException exception) {
                     return inconclusive(scanned, findings,
                             "A class file could not be parsed safely: " + entry.getName());
                 }
-                inspect(entry.getName(), constants, findings);
+                inspect(entry.getName(), parsedClass, findings);
                 if (findings.size() > MAX_FINDINGS) {
                     return inconclusive(scanned, findings.subList(0, MAX_FINDINGS),
                             "The finding-count safety limit was reached; the scan is incomplete.");
@@ -109,47 +109,50 @@ public final class SuspiciousApiScanner {
 
     private static void inspect(
             String classEntry,
-            Set<String> constants,
+            ParsedClass parsedClass,
             List<SuspiciousApiScanResult.Finding> findings) {
-        if (constants.contains("java/lang/Runtime") && constants.contains("exec")) {
+        Set<String> classNames = parsedClass.classNames();
+        Set<MethodReference> methods = parsedClass.methodReferences();
+        if (methods.contains(new MethodReference("java/lang/Runtime", "exec"))) {
             add(findings, "PROCESS_EXECUTION", "Process execution", classEntry,
                     "java/lang/Runtime + exec",
                     "The class references an API capable of starting an external process.");
         }
-        if (constants.contains("java/lang/ProcessBuilder")) {
+        if (classNames.contains("java/lang/ProcessBuilder")) {
             add(findings, "PROCESS_BUILDER", "Process execution", classEntry,
                     "java/lang/ProcessBuilder",
                     "The class references an API capable of starting an external process.");
         }
-        if (constants.contains("java/lang/ClassLoader")
-                || constants.contains("defineClass")
-                || constants.contains("java/lang/invoke/MethodHandles$Lookup")) {
+        if (classNames.contains("java/lang/ClassLoader")
+                || methods.stream().anyMatch(method -> method.name().equals("defineClass"))
+                || classNames.contains("java/lang/invoke/MethodHandles$Lookup")) {
             add(findings, "DYNAMIC_CLASS_LOADING", "Dynamic class loading", classEntry,
                     "ClassLoader / defineClass / MethodHandles.Lookup reference",
                     "The class references APIs that can define or load classes dynamically.");
         }
-        if (constants.contains("java/lang/reflect/Method")
-                || constants.contains("java/lang/reflect/Field")
-                || constants.contains("java/lang/reflect/Constructor")) {
+        if (classNames.contains("java/lang/reflect/Method")
+                || classNames.contains("java/lang/reflect/Field")
+                || classNames.contains("java/lang/reflect/Constructor")) {
             add(findings, "REFLECTION", "Reflection", classEntry,
                     "java/lang/reflect API reference",
                     "The class references reflection APIs; this is common in legitimate frameworks too.");
         }
-        if (constants.contains("java/net/Socket")
-                || constants.contains("java/net/ServerSocket")
-                || constants.contains("java/net/DatagramSocket")
-                || constants.contains("java/net/MulticastSocket")
-                || constants.contains("java/net/HttpURLConnection")
-                || constants.contains("java/net/URLConnection")
-                || constants.contains("java/net/URL")
-                || constants.contains("java/net/http/HttpClient")
-                || constants.contains("java/net/http/HttpRequest")
-                || constants.contains("java/net/http/WebSocket")) {
+        if (classNames.contains("java/net/Socket")
+                || classNames.contains("java/net/ServerSocket")
+                || classNames.contains("java/net/DatagramSocket")
+                || classNames.contains("java/net/MulticastSocket")
+                || classNames.contains("java/net/HttpURLConnection")
+                || classNames.contains("java/net/URLConnection")
+                || classNames.contains("java/net/URL")
+                || classNames.contains("java/net/http/HttpClient")
+                || classNames.contains("java/net/http/HttpRequest")
+                || classNames.contains("java/net/http/WebSocket")) {
             add(findings, "NETWORK_ACCESS", "Network access", classEntry,
                     "java/net networking API reference",
                     "The class references networking APIs; online plugins may use these legitimately.");
         }
-        if (constants.contains("java/lang/System") && constants.contains("loadLibrary")) {
+        if (classNames.contains("java/lang/System")
+                && methods.contains(new MethodReference("java/lang/System", "loadLibrary"))) {
             add(findings, "NATIVE_LIBRARY_LOADING", "Native library loading", classEntry,
                     "java/lang/System + loadLibrary",
                     "The class references native library loading, which requires additional trust review.");
@@ -239,35 +242,76 @@ public final class SuspiciousApiScanner {
         return output.toByteArray();
     }
 
-    private static Set<String> readUtf8Constants(byte[] bytes) throws IOException {
-        Set<String> constants = new HashSet<>();
+    private record MethodReference(String owner, String name) { }
+    private record ParsedClass(Set<String> classNames, Set<MethodReference> methodReferences) { }
+
+    private static ParsedClass readClassReferences(byte[] bytes) throws IOException {
+        String[] utf8 = new String[bytes.length];
+        int[] classNameIndexes = new int[bytes.length];
+        int[] referenceOwners = new int[bytes.length];
+        int[] referenceNameAndTypes = new int[bytes.length];
+        int[] nameAndTypeNames = new int[bytes.length];
+        Set<String> classNames = new HashSet<>();
+        Set<MethodReference> methodReferences = new HashSet<>();
+
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
             if (input.readInt() != 0xCAFEBABE) {
                 throw new IOException("Invalid class-file magic.");
             }
-            input.readUnsignedShort(); // minor version
-            input.readUnsignedShort(); // major version
-            int constantPoolCount = input.readUnsignedShort();
-            if (constantPoolCount < 1) {
-                throw new IOException("Invalid constant pool.");
+            input.readUnsignedShort();
+            input.readUnsignedShort();
+            int count = input.readUnsignedShort();
+            if (count < 1 || count > bytes.length) {
+                throw new IOException("Invalid constant pool size.");
             }
 
-            for (int index = 1; index < constantPoolCount; index++) {
+            for (int index = 1; index < count; index++) {
                 int tag = input.readUnsignedByte();
                 switch (tag) {
-                    case 1 -> constants.add(input.readUTF());
+                    case 1 -> utf8[index] = input.readUTF();
                     case 3, 4 -> input.skipNBytes(4);
                     case 5, 6 -> {
                         input.skipNBytes(8);
                         index++;
                     }
-                    case 7, 8, 16, 19, 20 -> input.skipNBytes(2);
-                    case 9, 10, 11, 12, 17, 18 -> input.skipNBytes(4);
+                    case 7 -> classNameIndexes[index] = input.readUnsignedShort();
+                    case 8, 16, 19, 20 -> input.skipNBytes(2);
+                    case 9, 10, 11 -> {
+                        referenceOwners[index] = input.readUnsignedShort();
+                        referenceNameAndTypes[index] = input.readUnsignedShort();
+                    }
+                    case 12 -> {
+                        nameAndTypeNames[index] = input.readUnsignedShort();
+                        input.readUnsignedShort();
+                    }
+                    case 17, 18 -> input.skipNBytes(4);
                     case 15 -> input.skipNBytes(3);
                     default -> throw new IOException("Unknown constant-pool tag.");
                 }
             }
+
+            for (int index = 1; index < count; index++) {
+                int nameIndex = classNameIndexes[index];
+                if (nameIndex > 0 && nameIndex < count && utf8[nameIndex] != null) {
+                    classNames.add(utf8[nameIndex]);
+                }
+
+                int ownerIndex = referenceOwners[index];
+                int nameTypeIndex = referenceNameAndTypes[index];
+                if (ownerIndex > 0 && ownerIndex < count
+                        && nameTypeIndex > 0 && nameTypeIndex < count) {
+                    int ownerNameIndex = classNameIndexes[ownerIndex];
+                    int methodNameIndex = nameAndTypeNames[nameTypeIndex];
+                    if (ownerNameIndex > 0 && ownerNameIndex < count
+                            && methodNameIndex > 0 && methodNameIndex < count
+                            && utf8[ownerNameIndex] != null && utf8[methodNameIndex] != null) {
+                        methodReferences.add(new MethodReference(
+                                utf8[ownerNameIndex], utf8[methodNameIndex]));
+                    }
+                }
+            }
         }
-        return constants;
+        return new ParsedClass(Set.copyOf(classNames), Set.copyOf(methodReferences));
     }
+}
 }
