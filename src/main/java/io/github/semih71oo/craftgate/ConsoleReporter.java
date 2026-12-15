@@ -229,10 +229,6 @@ final class ConsoleReporter {
             return path;
         }
     
-        private static void error(Language language, String english, String turkish) {
-            System.err.println(Messages.text(language, english, turkish));
-        }
-    
     static void printStart(Language language, Path jarPath, Integer targetJavaVersion) {
         System.out.println(Messages.text(language, "CraftGate - Paper plugin checker", "CraftGate - Paper eklenti kontrol aracı"));
         System.out.println(Messages.text(language, "Inspecting file: ", "Kontrol edilen dosya: ")
