@@ -17,6 +17,7 @@ jobs:
   paper-api-compile:
     name: Compile against the current Paper API
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
