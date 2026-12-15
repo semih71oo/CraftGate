@@ -58,6 +58,17 @@ public final class PluginYmlReader {
         if (!inspection.result().readable()) {
             return failure(false, "The JAR archive is not readable.");
         }
+        long paperDescriptorCount = inspection.entries().stream()
+                .filter(entry -> "paper-plugin.yml".equals(entry.getName()) && !entry.isDirectory())
+                .count();
+        if (paperDescriptorCount > 1) {
+            return new PluginYmlResult(true, null,
+                    List.of("The archive contains more than one root-level paper-plugin.yml entry. Keep exactly one paper-plugin.yml file at the JAR root."),
+                    "paper-plugin.yml");
+        }
+        if (paperDescriptorCount == 1) {
+            return PaperPluginYmlReader.read(inspection, jarFile);
+        }
         try {
             JarEntry pluginYml = null;
             for (JarEntry entry : inspection.entries()) {
