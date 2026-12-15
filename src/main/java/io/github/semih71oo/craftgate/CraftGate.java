@@ -385,8 +385,8 @@ public final class CraftGate {
         System.out.println("  " + (language == Language.TURKISH ? "İncelenen sınıf sayısı: " : "Classes inspected: ")
                 + scan.scannedClasses());
         for (var finding : scan.findings()) {
-            System.out.println("  - [" + finding.ruleId() + "] " + finding.category()
-                    + " | " + finding.classEntry() + " | " + finding.evidence());
+            System.out.println("  - [" + finding.severity() + "] [" + finding.ruleId() + "] "
+                    + finding.category() + " | " + finding.classEntry() + " | " + finding.evidence());
             System.out.println("    " + finding.explanation());
         }
         if (scan.status() != io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN) {
