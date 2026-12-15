@@ -52,55 +52,20 @@ public final class CraftGate {
             }
         }
 
-        if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0])
-                || "--yardim".equals(args[0]))) {
+        ArgParser.Result parsed = ArgParser.parse(args);
+        if (parsed.help()) {
             printHelp(language);
-            return 0;
+            return parsed.invalid() ? 2 : 0;
         }
-
-        Integer targetJavaVersion = null;
-        String jarArgument = null;
-        String jsonArgument = null;
-        boolean interactiveJava = false;
-
-        if (args.length == 0) {
-            printHelp(language);
+        if (parsed.errorEnglish() != null) {
+            error(language, parsed.errorEnglish(), parsed.errorTurkish());
             return 2;
         }
 
-        for (int index = 0; index < args.length; index++) {
-            String argument = args[index];
-            if ("--target-java".equals(argument)) {
-                if (index + 1 < args.length && !args[index + 1].startsWith("--")) {
-                    try {
-                        targetJavaVersion = Integer.parseInt(args[++index]);
-                    } catch (NumberFormatException exception) {
-                        error(language, "Java version must be a number. Example: 21.",
-                                "Java sürümü sayı olmalıdır. Örnek: 21.");
-                        return 2;
-                    }
-                    if (targetJavaVersion < 8 || targetJavaVersion > 99) {
-                        error(language, "Supported Java version range: 8-99.",
-                                "Desteklenen Java sürümü aralığı: 8-99.");
-                        return 2;
-                    }
-                } else {
-                    interactiveJava = true;
-                }
-            } else if ("--json".equals(argument)) {
-                if (index + 1 >= args.length || args[index + 1].startsWith("--")) {
-                    error(language, "--json requires an output file path.",
-                            "--json seçeneği bir çıktı dosyası yolu gerektirir.");
-                    return 2;
-                }
-                jsonArgument = args[++index];
-            } else if (!argument.startsWith("-") && jarArgument == null) {
-                jarArgument = argument;
-            } else {
-                printHelp(language);
-                return 2;
-            }
-        }
+        Integer targetJavaVersion = parsed.targetJavaVersion();
+        String jarArgument = parsed.jarArgument();
+        String jsonArgument = parsed.jsonArgument();
+        boolean interactiveJava = parsed.interactiveJava();
 
         if (interactiveJava) {
             targetJavaVersion = askForJavaVersion(input, language);
