@@ -52,7 +52,7 @@ public final class CraftGate {
             return parsed.invalid() ? 2 : 0;
         }
         if (parsed.errorEnglish() != null) {
-            ConsoleReporter.error(language, parsed.errorEnglish(), parsed.errorTurkish());
+            ConsoleReporter.ConsoleReporter.error(language, parsed.errorEnglish(), parsed.errorTurkish());
             return 2;
         }
 
@@ -79,7 +79,7 @@ public final class CraftGate {
         try {
             jarPath = Path.of(jarArgument);
         } catch (RuntimeException exception) {
-            error(language, "Invalid file path: " + jarArgument,
+            ConsoleReporter.error(language, "Invalid file path: " + jarArgument,
                     "Dosya yolu geçersiz: " + jarArgument);
             return 2;
         }
@@ -93,13 +93,13 @@ public final class CraftGate {
             try {
                 jsonPath = Path.of(jsonArgument).toAbsolutePath().normalize();
             } catch (RuntimeException exception) {
-                error(language, "Invalid JSON report path: " + jsonArgument,
+                ConsoleReporter.error(language, "Invalid JSON report path: " + jsonArgument,
                         "JSON rapor yolu geçersiz: " + jsonArgument);
                 return 2;
             }
             if (jsonPath.equals(jarPath.toAbsolutePath().normalize())
                     || sameFileOrCannotVerify(jsonPath, jarPath)) {
-                error(language, "The JSON report path must not overwrite the plugin JAR.",
+                ConsoleReporter.error(language, "The JSON report path must not overwrite the plugin JAR.",
                         "JSON rapor yolu eklenti JAR dosyasının üzerine yazamaz.");
                 return 2;
             }
@@ -108,7 +108,7 @@ public final class CraftGate {
                 JsonReportWriter.write(jsonPath, jarPath, report);
                 ConsoleReporter.printJsonSaved(language, jsonPath);
             } catch (IOException | SecurityException exception) {
-                error(language, "Could not write JSON report: " + exception.getMessage(),
+                ConsoleReporter.error(language, "Could not write JSON report: " + exception.getMessage(),
                         "JSON raporu yazılamadı: " + exception.getMessage());
                 return 2;
             }
