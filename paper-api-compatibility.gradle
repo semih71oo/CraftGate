@@ -1,3 +1,7 @@
+plugins {
+    id 'java'
+}
+
 repositories {
     maven {
         name = 'papermc'
@@ -6,12 +10,16 @@ repositories {
     mavenCentral()
 }
 
-configurations {
-    paperApi
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.+'
 }
 
-dependencies {
-    paperApi 'io.papermc.paper:paper-api:26.3.build.+'
+// The current Paper API targets Java 25. Keep Gradle itself on Java 21,
+// but resolve the compile classpath as a Java 25 consumer.
+configurations.compileClasspath.attributes {
+    attribute(
+            org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
+            25)
 }
 
 tasks.register('writePaperApiClasspath') {
@@ -19,7 +27,7 @@ tasks.register('writePaperApiClasspath') {
     outputs.file(outputFile)
 
     doLast {
-        def resolvedFiles = configurations.paperApi.resolve().sort { it.name }
+        def resolvedFiles = configurations.compileClasspath.resolve().sort { it.name }
         if (resolvedFiles.isEmpty()) {
             throw new GradleException('Paper API dependency resolution returned no files.')
         }
