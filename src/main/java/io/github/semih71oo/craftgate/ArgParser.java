@@ -15,11 +15,11 @@ final class ArgParser {
             String errorEnglish,
             String errorTurkish) {
 
-        static Result help() {
+        static Result helpResult() {
             return new Result(null, null, null, false, true, false, null, null);
         }
 
-        static Result invalid() {
+        static Result invalidResult() {
             return new Result(null, null, null, false, true, true, null, null);
         }
 
@@ -40,10 +40,10 @@ final class ArgParser {
     static Result parse(String[] args) {
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0])
                 || "--yardim".equals(args[0]))) {
-            return Result.help();
+            return Result.helpResult();
         }
         if (args.length == 0) {
-            return Result.invalid();
+            return Result.invalidResult();
         }
 
         Integer targetJavaVersion = null;
