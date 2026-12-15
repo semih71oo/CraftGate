@@ -285,6 +285,8 @@ public final class SuspiciousApiScanner {
             int[] referenceNameAndTypes = new int[count];
             int[] nameAndTypeNames = new int[count];
             int[] nameAndTypeDescriptors = new int[count];
+            int[] dynamicNameAndTypes = new int[count];
+            int[] modulePackageNames = new int[count];
             int[] tags = new int[count];
 
             for (int index = 1; index < count; index++) {
@@ -306,7 +308,8 @@ public final class SuspiciousApiScanner {
                         index++;
                     }
                     case 7 -> classNameIndexes[index] = input.readUnsignedShort();
-                    case 8, 16, 19, 20 -> input.skipNBytes(2);
+                    case 8, 16 -> input.skipNBytes(2);
+                    case 19, 20 -> modulePackageNames[index] = input.readUnsignedShort();
                     case 9, 10, 11 -> {
                         referenceOwners[index] = input.readUnsignedShort();
                         referenceNameAndTypes[index] = input.readUnsignedShort();
@@ -315,7 +318,10 @@ public final class SuspiciousApiScanner {
                         nameAndTypeNames[index] = input.readUnsignedShort();
                         nameAndTypeDescriptors[index] = input.readUnsignedShort();
                     }
-                    case 17, 18 -> input.skipNBytes(4);
+                    case 17, 18 -> {
+                        input.skipNBytes(2);
+                        dynamicNameAndTypes[index] = input.readUnsignedShort();
+                    }
                     case 15 -> input.skipNBytes(3);
                     default -> throw new IOException("Unknown constant-pool tag.");
                 }
@@ -331,6 +337,12 @@ public final class SuspiciousApiScanner {
                     requireTag(tags, nameAndTypeDescriptors[index], 1);
                     requireNonEmptyUtf8(utf8, nameAndTypeNames[index]);
                     requireNonEmptyUtf8(utf8, nameAndTypeDescriptors[index]);
+                } else if (tags[index] == 17 || tags[index] == 18) {
+                    requireTag(tags, dynamicNameAndTypes[index], 12);
+                } else if (tags[index] == 19 || tags[index] == 20) {
+                    int nameIndex = modulePackageNames[index];
+                    requireTag(tags, nameIndex, 1);
+                    requireNonEmptyUtf8(utf8, nameIndex);
                 } else if (tags[index] == 9 || tags[index] == 10 || tags[index] == 11) {
                     int ownerIndex = referenceOwners[index];
                     int nameTypeIndex = referenceNameAndTypes[index];
