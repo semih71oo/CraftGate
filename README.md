@@ -16,6 +16,11 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Excludes \`META-INF/versions/\` entries when determining the base bytecode version of multi-release JARs.
 - Optionally compares the detected bytecode requirement with a selected server Java version.
 
+- Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
+- Reviews archive entry names for suspicious resource-name indicators and executable, script, or nested-archive file extensions.
+
+The suspicious-API review is heuristic triage, not malware detection. Sensitive APIs and file names can appear in legitimate plugins, so findings require manual review and are not proof of malicious behavior. CraftGate does not load or execute scanned classes. The scan has defensive limits on archive entries, class count, class-file size, total class bytes, and finding count; if a limit or parsing problem prevents a complete scan, the result is reported as inconclusive rather than clean.
+
 API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Finding severity
@@ -96,7 +101,7 @@ You can combine JSON output with the target Java check:
 craftgate --target-java 21 --json reports/example.json plugins/example.jar
 ```
 
-The JSON report uses schema version `1` and includes the overall result, individual check statuses and messages, parsed plugin metadata, bytecode details, and explicit limitations. It also includes a `severitySummary` object with counts of `critical`, `warning`, and `info` checks. CraftGate writes UTF-8 JSON and refuses to use the scanned JAR itself as the report destination. The report contains static-analysis results only; a passing result is not a security audit or a runtime guarantee.
+The JSON report uses schema version `1` and includes the overall result, individual check statuses and messages, parsed plugin metadata, bytecode details, and explicit limitations. It also includes a `severitySummary` object with counts of `critical`, `warning`, and `info` checks. Security-review data is provided in `securityReviewStatus` and `securityScan`, including scan status, inspected class count, findings, and limitations. CraftGate writes UTF-8 JSON and refuses to use the scanned JAR itself as the report destination. The report contains static-analysis results only; a passing result is not a security audit or a runtime guarantee.
 
 Check a plugin against a server's Java version:
 
