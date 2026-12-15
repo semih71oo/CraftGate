@@ -214,6 +214,7 @@ public final class CraftGate {
                     localize(report.bytecodeVersion().targetCompatibilityMessage(), language));
         }
 
+        printSuspiciousApiScan(language, report);
         printSeveritySummary(language, report);
 
         System.out.println();
@@ -355,6 +356,36 @@ public final class CraftGate {
         return path;
     }
 
+
+    private static void printSuspiciousApiScan(Language language, PluginValidationReport report) {
+        var scan = report.suspiciousApiScan();
+        if (scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SKIPPED) {
+            return;
+        }
+        String label = language == Language.TURKISH ? "Şüpheli API taraması" : "Suspicious API scan";
+        String status = switch (scan.status()) {
+            case CLEAN -> language == Language.TURKISH ? "CLEAN - mevcut göstergeler bulunmadı" : "CLEAN - no current indicators found";
+            case SUSPICIOUS -> language == Language.TURKISH ? "İNCELEME GEREKLİ - şüpheli API referansları bulundu" : "REVIEW REQUIRED - sensitive API references found";
+            case INCONCLUSIVE -> language == Language.TURKISH ? "TAMAMLANAMADI - tarama kesin sonuca ulaşmadı" : "INCONCLUSIVE - scan could not finish";
+            case SKIPPED -> "";
+        };
+        String severity = scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN
+                ? "INFO" : "WARNING";
+        System.out.println("[" + severity + "] " + label + ": " + status);
+        System.out.println("  " + scan.message());
+        System.out.println("  " + (language == Language.TURKISH ? "İncelenen sınıf sayısı: " : "Classes inspected: ")
+                + scan.scannedClasses());
+        for (var finding : scan.findings()) {
+            System.out.println("  - [" + finding.ruleId() + "] " + finding.category()
+                    + " | " + finding.classEntry() + " | " + finding.evidence());
+            System.out.println("    " + finding.explanation());
+        }
+        if (scan.status() != io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN) {
+            System.out.println("  " + (language == Language.TURKISH
+                    ? "Not: Bu göstergeler tek başına zararlı yazılım kanıtı değildir."
+                    : "Note: These indicators alone are not proof of malware."));
+        }
+    }
 
     private static void printSeveritySummary(Language language, PluginValidationReport report) {
         SeveritySummary summary = SeveritySummary.from(report);
