@@ -354,7 +354,7 @@ public final class CraftGate {
                     + finding.category() + " | " + finding.classEntry() + " | " + finding.evidence());
             System.out.println("    " + finding.explanation());
         }
-        if (scan.status() != io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN) {
+        if (!scan.findings().isEmpty()) {
             System.out.println("  " + (language == Language.TURKISH
                     ? "Not: Bu göstergeler tek başına zararlı yazılım kanıtı değildir."
                     : "Note: These indicators alone are not proof of malware."));
