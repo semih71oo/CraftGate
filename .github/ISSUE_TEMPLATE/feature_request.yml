@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a focused improvement to CraftGate.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Explain the user problem first. Feature requests must fit CraftGate's purpose as a local, read-only release-quality checker for Minecraft Paper plugin JARs.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Describe the situation you are trying to handle.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Explain what you would like CraftGate to do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What do you do today, or what alternatives have you considered?
+    validations:
+      required: false
+  - type: checkboxes
+    id: project_rules
+    attributes:
+      label: Project-scope checks
+      options:
+        - label: This request can fit a local, read-only inspection workflow.
+          required: true
+        - label: This request does not require executing or loading classes from scanned JARs.
+          required: true
