@@ -156,6 +156,35 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void reportsInconclusiveForInvalidMethodHandleKind() throws IOException {
+        Path jar = createJar(classWithInvalidMethodHandleKind());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
+    void reportsInconclusiveForInvalidStringConstantReference() throws IOException {
+        Path jar = createJar(classWithInvalidStringConstantReference());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
+    void acceptsValidMethodHandleConstantPoolReferences() throws IOException {
+        Path jar = createJar(classWithValidMethodHandleReference());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("PROCESS_EXECUTION")));
+    }
+
+    @Test
     void reportsInconclusiveForInvalidMethodReferenceOwner() throws IOException {
         Path jar = createJar(classWithInvalidMethodReference());
 
@@ -518,6 +547,61 @@ class SuspiciousApiScannerTest {
             output.writeShort(2);
             output.writeByte(16);
             output.writeShort(9);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithInvalidMethodHandleKind() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(2);
+            output.writeByte(15);
+            output.writeByte(10);
+            output.writeShort(1);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithInvalidStringConstantReference() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(2);
+            output.writeByte(8);
+            output.writeShort(9);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithValidMethodHandleReference() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(8);
+            output.writeByte(1);
+            output.writeUTF("java/lang/Runtime");
+            output.writeByte(7);
+            output.writeShort(1);
+            output.writeByte(1);
+            output.writeUTF("exec");
+            output.writeByte(1);
+            output.writeUTF("()V");
+            output.writeByte(12);
+            output.writeShort(3);
+            output.writeShort(4);
+            output.writeByte(10);
+            output.writeShort(2);
+            output.writeShort(5);
+            output.writeByte(15);
+            output.writeByte(5);
+            output.writeShort(6);
         }
         return bytes.toByteArray();
     }
