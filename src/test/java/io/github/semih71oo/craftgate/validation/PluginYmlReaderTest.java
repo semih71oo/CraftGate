@@ -143,6 +143,57 @@ class PluginYmlReaderTest {
         }
     }
 
+    @Test
+    void rejectsDuplicateYamlKeys() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n"
+                + "name: ShadowPlugin\\n");
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertFalse(result.valid());
+        assertTrue(result.errors().get(0).contains("invalid or unsupported YAML"));
+    }
+
+    @Test
+    void rejectsYamlWithTooManyAliases() throws IOException {
+        StringBuilder yaml = new StringBuilder(
+                "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\nbase: &shared [value]\\n");
+        for (int i = 0; i < 21; i++) {
+            yaml.append("alias").append(i).append(": *shared\\n");
+        }
+        Path jar = createJar(yaml.toString());
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertFalse(result.valid());
+        assertTrue(result.errors().get(0).contains("invalid or unsupported YAML"));
+    }
+
+    @Test
+    void rejectsYamlExceedingNestingDepthLimit() throws IOException {
+        String nested = "[".repeat(25) + "value" + "]".repeat(25);
+        Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\nextra: "
+                + nested + "\\n");
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertFalse(result.valid());
+        assertTrue(result.errors().get(0).contains("invalid or unsupported YAML"));
+    }
+
+    @Test
+    void reportsClearErrorWhenPluginYmlExceedsSizeLimit() throws IOException {
+        String oversized = "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n#"
+                + "x".repeat(1_048_600);
+        Path jar = createJar(oversized);
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertTrue(result.found());
+        assertFalse(result.valid());
+        assertTrue(result.errors().get(0).contains("1 MiB size limit"));
+    }
+
     private Path createJar(String pluginYml) throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
