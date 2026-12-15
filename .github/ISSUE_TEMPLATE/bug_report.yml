@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible problem in CraftGate.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting, check whether the issue already exists. Do not attach private data, credentials, or plugin files you are not authorized to share.
+  - type: input
+    id: version
+    attributes:
+      label: CraftGate version
+      description: For example, 0.1.0-SNAPSHOT or the release tag.
+      placeholder: "0.1.0-SNAPSHOT"
+    validations:
+      required: true
+  - type: input
+    id: java
+    attributes:
+      label: Java version
+      description: Include the Java runtime version used to run CraftGate.
+      placeholder: "Java 21"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11, Ubuntu 24.04, macOS ..."
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command used
+      description: Paste the exact command. Remove personal paths if needed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the complete error message when possible. Redact private information.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
