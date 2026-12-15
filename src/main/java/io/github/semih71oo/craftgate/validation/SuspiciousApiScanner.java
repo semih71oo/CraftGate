@@ -246,11 +246,6 @@ public final class SuspiciousApiScanner {
     private record ParsedClass(Set<String> classNames, Set<MethodReference> methodReferences) { }
 
     private static ParsedClass readClassReferences(byte[] bytes) throws IOException {
-        String[] utf8 = new String[bytes.length];
-        int[] classNameIndexes = new int[bytes.length];
-        int[] referenceOwners = new int[bytes.length];
-        int[] referenceNameAndTypes = new int[bytes.length];
-        int[] nameAndTypeNames = new int[bytes.length];
         Set<String> classNames = new HashSet<>();
         Set<MethodReference> methodReferences = new HashSet<>();
 
@@ -264,6 +259,11 @@ public final class SuspiciousApiScanner {
             if (count < 1 || count > bytes.length) {
                 throw new IOException("Invalid constant pool size.");
             }
+            String[] utf8 = new String[count];
+            int[] classNameIndexes = new int[count];
+            int[] referenceOwners = new int[count];
+            int[] referenceNameAndTypes = new int[count];
+            int[] nameAndTypeNames = new int[count];
 
             for (int index = 1; index < count; index++) {
                 int tag = input.readUnsignedByte();
