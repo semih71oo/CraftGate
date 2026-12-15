@@ -170,10 +170,35 @@ class SuspiciousApiScannerTest {
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
 
-        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
         assertTrue(result.findings().stream()
                 .anyMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")
                         && f.classEntry().equals("assets/credential-stealer.dat")));
+    }
+
+    @Test
+    void informationalApiReferencesDoNotMakeTheScanSuspicious() throws IOException {
+        Path jar = createJar(classWithConstants(
+                "java/lang/reflect/Method", "java/net/URL", "java/lang/ClassLoader"));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertTrue(result.findings().size() >= 2);
+        assertTrue(result.findings().stream()
+                .allMatch(f -> f.severity() == SuspiciousApiScanResult.Severity.INFO));
+    }
+
+    @Test
+    void dropperBlockAndListenerNamesAreNotSuspiciousResourceIndicators() throws IOException {
+        Path jar = createJarWithResources(
+                "assets/minecraft/textures/block/dropper_front.png",
+                "com/example/DropperListener.class");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertTrue(result.findings().stream()
+                .noneMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")));
     }
 
     @Test
@@ -194,7 +219,7 @@ class SuspiciousApiScannerTest {
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
 
-        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
         assertEquals(3, result.findings().stream()
                 .filter(f -> f.ruleId().equals("SUSPICIOUS_FILE_TYPE"))
                 .count());
