@@ -129,8 +129,9 @@ class JsonReportWriterTest {
                 io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SUSPICIOUS,
                 3,
                 List.of(new io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Finding(
-                        "NETWORK_ACCESS", "Network access", "example/Main.class",
-                        "java/net/URL", "The class references networking APIs.")),
+                        "PROCESS_EXECUTION", "Process execution", "example/Main.class",
+                        "java/lang/Runtime + exec", "The class references process execution APIs.",
+                        io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Severity.HIGH)),
                 "Potentially sensitive API references were found and need manual review.");
         PluginValidationReport report = new PluginValidationReport(
                 new JarValidationResult(true, "Readable."),
