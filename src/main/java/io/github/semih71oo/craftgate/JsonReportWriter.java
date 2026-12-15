@@ -45,7 +45,9 @@ final class JsonReportWriter {
                 ? "paper_plugin_yml" : "plugin_yml";
         check(json, metadataCheckId, report.pluginYml().valid(), "CRITICAL",
                 report.pluginYml().valid() ? "Required metadata is valid."
-                        : "One or more required fields in " + metadataFile + " are missing or invalid.",
+                        : ("paper-plugin.yml".equals(metadataFile)
+                        ? "One or more required paper-plugin.yml fields are missing or invalid."
+                        : "One or more required plugin.yml fields are missing or invalid."),
                 report.pluginYml().valid()
                         ? "No action is required."
                         : String.join(" ", report.pluginYml().errors()), true);
