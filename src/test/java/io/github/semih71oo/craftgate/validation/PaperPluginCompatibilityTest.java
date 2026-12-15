@@ -55,6 +55,23 @@ class PaperPluginCompatibilityTest {
         assertTrue(report.valid());
     }
 
+    @Test
+    void reportsCompiledPaperPluginAsIncompatibleWithOlderJavaTarget() throws IOException {
+        Path jar = createPaperPluginJar();
+
+        PluginValidationReport report = PluginValidator.validate(jar, 17);
+
+        assertTrue(report.jar().readable(), report.jar().message());
+        assertTrue(report.pluginYml().valid(), String.join("; ", report.pluginYml().errors()));
+        assertTrue(report.mainClass().found(), report.mainClass().message());
+        assertTrue(report.bytecodeVersion().readable(), report.bytecodeVersion().message());
+        assertEquals(17, report.bytecodeVersion().targetJavaVersion());
+        assertEquals(Boolean.FALSE, report.bytecodeVersion().compatibleWithTarget());
+        assertTrue(report.bytecodeVersion().targetCompatibilityMessage().contains("requires Java 21"));
+        assertTrue(report.suspiciousApiScan().findings().isEmpty());
+        assertTrue(!report.valid(), "A Java 21 plugin must not pass a Java 17 target check.");
+    }
+
     private Path createPaperPluginJar() throws IOException {
         Path sourceRoot = Files.createDirectories(temporaryDirectory.resolve("sources"));
         Path apiSource = sourceRoot.resolve("org/bukkit/plugin/java/JavaPlugin.java");
