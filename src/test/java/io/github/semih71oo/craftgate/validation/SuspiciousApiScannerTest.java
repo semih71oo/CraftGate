@@ -74,6 +74,26 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void reportsInconclusiveForInvalidConstantPoolClassReference() throws IOException {
+        Path jar = createJar(classWithInvalidClassReference());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertTrue(result.message().contains("could not be parsed safely"));
+    }
+
+    @Test
+    void doesNotTreatFieldReferencesAsMethodReferences() throws IOException {
+        Path jar = createJar(classWithFieldReferenceOnly());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertTrue(result.findings().isEmpty());
+    }
+
+    @Test
     void detectsSuspiciousResourceNamesWithoutExecutingOrOpeningThem() throws IOException {
         Path jar = createJarWithResource("assets/credential-stealer.dat");
 
@@ -171,6 +191,44 @@ class SuspiciousApiScannerTest {
             output.closeEntry();
         }
         return jar;
+    }
+
+    private byte[] classWithInvalidClassReference() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(2);
+            output.writeByte(7);
+            output.writeShort(9);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithFieldReferenceOnly() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(6);
+            output.writeByte(1);
+            output.writeUTF("java/lang/Runtime");
+            output.writeByte(7);
+            output.writeShort(1);
+            output.writeByte(1);
+            output.writeUTF("exec");
+            output.writeByte(1);
+            output.writeUTF("Ljava/lang/String;");
+            output.writeByte(12);
+            output.writeShort(3);
+            output.writeShort(4);
+            output.writeByte(9);
+            output.writeShort(2);
+            output.writeShort(5);
+        }
+        return bytes.toByteArray();
     }
 
     private byte[] classWithPlainText(String... values) throws IOException {
