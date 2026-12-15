@@ -2,7 +2,6 @@ package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginDescriptor;
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
-import io.github.semih71oo.craftgate.validation.SeveritySummary;
 import io.github.semih71oo.craftgate.validation.PluginValidator;
 import io.github.semih71oo.craftgate.validation.PluginYmlResult;
 
