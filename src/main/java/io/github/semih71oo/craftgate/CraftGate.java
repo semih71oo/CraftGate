@@ -39,7 +39,7 @@ public final class CraftGate {
         boolean changeLanguage = args.length == 1 && "--language".equals(args[0]);
         Language language = loadLanguage(languageFile);
         if (changeLanguage || language == null) {
-            language = chooseLanguage(input);
+            language = ConsoleReporter.chooseLanguage(input);
             saveLanguage(languageFile, language);
             if (changeLanguage) {
                 System.out.println(Messages.text(language, "Language preference saved.", "Dil tercihi kaydedildi."));
@@ -63,13 +63,13 @@ public final class CraftGate {
         boolean interactiveJava = parsed.interactiveJava();
 
         if (interactiveJava) {
-            targetJavaVersion = askForJavaVersion(input, language);
+            targetJavaVersion = ConsoleReporter.askForJavaVersion(input, language);
             if (targetJavaVersion == null) {
                 return 2;
             }
         }
         if (jarArgument == null && (interactiveJava || targetJavaVersion != null)) {
-            jarArgument = askForJarPath(input, language);
+            jarArgument = ConsoleReporter.askForJarPath(input, language);
         }
         if (jarArgument == null) {
             ConsoleReporter.printHelp(language);
@@ -229,89 +229,6 @@ public final class CraftGate {
             System.err.println("Could not save language preference. / Dil tercihi kaydedilemedi.");
         }
     }
-
-    private static Language chooseLanguage(Scanner input) {
-        System.out.println("==============================================");
-        System.out.println("                  CRAFTGATE");
-        System.out.println("==============================================");
-        System.out.println("Select Language / Dil Seçin");
-        System.out.println("1. English");
-        System.out.println("2. Türkçe");
-        System.out.print("> ");
-
-        if (!input.hasNextLine()) {
-            return Language.ENGLISH;
-        }
-        String choice = input.nextLine().trim();
-        if ("1".equals(choice)) {
-            return Language.ENGLISH;
-        }
-        if ("2".equals(choice)) {
-            return Language.TURKISH;
-        }
-        System.out.println("Invalid choice. English will be used. / Geçersiz seçim. English kullanılacak.");
-        return Language.ENGLISH;
-    }
-
-    private static Integer askForJavaVersion(Scanner input, Language language) {
-        if (language == Language.TURKISH) {
-            System.out.println("Sunucunuzun Java sürümünü öğrenelim.");
-            System.out.println("1. Windows Başlat menüsüne CMD yazıp Komut İstemi'ni açın.");
-            System.out.println("2. java -version yazıp Enter'a basın.");
-            System.out.println("3. 21.0.2 görüyorsanız ana sürümünüz 21'dir.");
-            System.out.print("Sunucunuzun Java ana sürümünü girin (ör. 21): ");
-        } else {
-            System.out.println("Let's find your server's Java version.");
-            System.out.println("1. Open Command Prompt (CMD) from the Windows Start menu.");
-            System.out.println("2. Type java -version and press Enter.");
-            System.out.println("3. If you see 21.0.2, your major version is 21.");
-            System.out.print("Enter your server's Java major version (e.g. 21): ");
-        }
-
-        if (!input.hasNextLine()) {
-            error(language, "No input was received.", "Girdi alınamadı.");
-            return null;
-        }
-        String value = input.nextLine().trim();
-        try {
-            int version = Integer.parseInt(value);
-            if (version >= 8 && version <= 99) {
-                return version;
-            }
-        } catch (NumberFormatException ignored) {
-            // Show a localized validation message below.
-        }
-        error(language, "Invalid version. Enter a number from 8 to 99.",
-                "Geçersiz sürüm. Lütfen 8-99 arasında bir sayı girin.");
-        return null;
-    }
-
-    private static String askForJarPath(Scanner input, Language language) {
-        System.out.println();
-        if (language == Language.TURKISH) {
-            System.out.println("Şimdi kontrol etmek istediğiniz .jar eklenti dosyasını seçin.");
-            System.out.println("İpucu: Dosyayı CMD penceresine sürükleyip bırakabilirsiniz.");
-            System.out.print("JAR dosyasının yolu: ");
-        } else {
-            System.out.println("Now provide the .jar plugin file you want to check.");
-            System.out.println("Tip: You can drag and drop the file into the Command Prompt window.");
-            System.out.print("JAR file path: ");
-        }
-        if (!input.hasNextLine()) {
-            error(language, "The file path was not provided.", "Dosya yolu alınamadı.");
-            return null;
-        }
-        String path = input.nextLine().trim();
-        if (path.length() >= 2 && path.startsWith("\"") && path.endsWith("\"")) {
-            path = path.substring(1, path.length() - 1);
-        }
-        if (path.isBlank()) {
-            error(language, "The file path cannot be empty.", "Dosya yolu boş bırakılamaz.");
-            return null;
-        }
-        return path;
-    }
-
 
     private static void error(Language language, String english, String turkish) {
         System.err.println(Messages.text(language, english, turkish));
