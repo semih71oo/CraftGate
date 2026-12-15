@@ -37,7 +37,7 @@ public final class MainClassChecker {
         }
         if (descriptor == null || descriptor.main() == null || descriptor.main().isBlank()) {
             return new MainClassResult(false, null,
-                    "A valid plugin.yml main field is required for this check. Add the fully qualified main class name to plugin.yml.");
+                    "A valid " + descriptor.metadataFile() + " main field is required for this check. Add the fully qualified main class name to " + descriptor.metadataFile() + ".");
         }
 
         String classEntry = toClassEntry(descriptor.main());
