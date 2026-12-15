@@ -44,6 +44,17 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void doesNotFlagSensitiveApiNamesThatAppearOnlyAsPlainText() throws IOException {
+        Path jar = createJar(classWithPlainText("java/lang/Runtime", "exec",
+                "java/net/URL", "java/lang/ProcessBuilder"));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertTrue(result.findings().isEmpty());
+    }
+
+    @Test
     void reportsCleanWhenNoCurrentIndicatorsArePresent() throws IOException {
         Path jar = createJar(classWithConstants("com/example/Plugin", "onEnable"));
 
@@ -160,6 +171,21 @@ class SuspiciousApiScannerTest {
             output.closeEntry();
         }
         return jar;
+    }
+
+    private byte[] classWithPlainText(String... values) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(values.length + 1);
+            for (String value : values) {
+                output.writeByte(1);
+                output.writeUTF(value);
+            }
+        }
+        return bytes.toByteArray();
     }
 
     private byte[] classWithConstants(String... constants) throws IOException {
