@@ -219,9 +219,18 @@ public final class CraftGate {
 
         System.out.println();
         if (report.valid()) {
-            System.out.println(language == Language.TURKISH
-                    ? "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."
-                    : "RESULT: PASS - No issues were found by the current checks.");
+            if (report.suspiciousApiScan().status()
+                    == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SUSPICIOUS
+                    || report.suspiciousApiScan().status()
+                    == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE) {
+                System.out.println(language == Language.TURKISH
+                        ? "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."
+                        : "RESULT: BASE CHECKS PASS - Review the security scan findings separately.");
+            } else {
+                System.out.println(language == Language.TURKISH
+                        ? "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."
+                        : "RESULT: PASS - No issues were found by the current checks.");
+            }
             return 0;
         }
 
