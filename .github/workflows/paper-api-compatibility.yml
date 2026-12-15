@@ -1,0 +1,91 @@
+name: Paper API compile compatibility
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/main/**'
+      - 'src/test/**'
+      - 'paper-api-compatibility.gradle'
+      - '.github/workflows/paper-api-compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paper-api-compile:
+    name: Compile against the current Paper API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 21 for CraftGate build and dependency resolution
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Resolve Paper API compile classpath
+        run: ./gradlew --no-daemon -b paper-api-compatibility.gradle writePaperApiClasspath
+
+      - name: Build CraftGate distribution
+        run: ./gradlew --no-daemon installDist
+
+      - name: Set up Java 25 for current Paper API
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Compile a plugin against the real Paper API and inspect it
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/paper-api-fixture/classes build/paper-api-fixture/resources
+
+          cat > build/paper-api-fixture/ExamplePlugin.java <<'JAVA'
+          package example;
+
+          import org.bukkit.plugin.java.JavaPlugin;
+
+          public final class ExamplePlugin extends JavaPlugin {
+              @Override
+              public void onEnable() {
+                  getLogger().info("Paper API compile compatibility fixture enabled.");
+              }
+          }
+          JAVA
+
+          javac --release 25 \
+            -classpath "$(cat build/paper-api/classpath.txt)" \
+            -d build/paper-api-fixture/classes \
+            build/paper-api-fixture/ExamplePlugin.java
+
+          cat > build/paper-api-fixture/resources/plugin.yml <<'YAML'
+          name: CraftGatePaperApiFixture
+          version: '1.0.0'
+          main: example.ExamplePlugin
+          api-version: '26.3'
+          YAML
+
+          jar --create \
+            --file build/paper-api-fixture.jar \
+            -C build/paper-api-fixture/classes . \
+            -C build/paper-api-fixture/resources .
+
+          build/install/CraftGate/bin/craftgate \
+            --target-java 25 \
+            build/paper-api-fixture.jar
+
+      - name: Upload compiled Paper API fixture
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftgate-real-paper-api-fixture
+          path: build/paper-api-fixture.jar
+          if-no-files-found: error

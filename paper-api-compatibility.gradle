@@ -1,0 +1,34 @@
+repositories {
+    maven {
+        name = 'papermc'
+        url = uri('https://repo.papermc.io/repository/maven-public/')
+    }
+    mavenCentral()
+}
+
+configurations {
+    paperApi
+}
+
+dependencies {
+    paperApi 'io.papermc.paper:paper-api:26.3.build.+'
+}
+
+tasks.register('writePaperApiClasspath') {
+    def outputFile = layout.buildDirectory.file('paper-api/classpath.txt')
+    outputs.file(outputFile)
+
+    doLast {
+        def resolvedFiles = configurations.paperApi.resolve().sort { it.name }
+        if (resolvedFiles.isEmpty()) {
+            throw new GradleException('Paper API dependency resolution returned no files.')
+        }
+
+        def destination = outputFile.get().asFile
+        destination.parentFile.mkdirs()
+        destination.setText(
+                resolvedFiles.collect { it.absolutePath }.join(File.pathSeparator),
+                'UTF-8')
+        println("Resolved ${resolvedFiles.size()} Paper API compile classpath files.")
+    }
+}
