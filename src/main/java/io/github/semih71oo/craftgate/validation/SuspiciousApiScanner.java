@@ -151,12 +151,12 @@ public final class SuspiciousApiScanner {
         Set<String> classNames = parsedClass.classNames();
         Set<MethodReference> methods = parsedClass.methodReferences();
         if (methods.contains(new MethodReference("java/lang/Runtime", "exec"))) {
-            add(findings, "PROCESS_EXECUTION", "Process execution", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.HIGH, "PROCESS_EXECUTION, "Process execution", classEntry,
                     "java/lang/Runtime + exec",
                     "The class references an API capable of starting an external process.");
         }
         if (classNames.contains("java/lang/ProcessBuilder")) {
-            add(findings, "PROCESS_BUILDER", "Process execution", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.HIGH, "PROCESS_BUILDER, "Process execution", classEntry,
                     "java/lang/ProcessBuilder",
                     "The class references an API capable of starting an external process.");
         }
@@ -167,20 +167,20 @@ public final class SuspiciousApiScanner {
                         "java/lang/invoke/MethodHandles$Lookup", "defineHiddenClass"))
                 || methods.contains(new MethodReference(
                         "java/lang/invoke/MethodHandles$Lookup", "defineHiddenClassWithClassData"))) {
-            add(findings, "DYNAMIC_CLASS_LOADING", "Dynamic class loading", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.HIGH, "DYNAMIC_CLASS_LOADING, "Dynamic class loading", classEntry,
                     "ClassLoader / defineClass / MethodHandles.Lookup reference",
                     "The class references APIs that can define or load classes dynamically.");
         }
         if (classNames.contains("java/lang/ClassLoader")
                 && !methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))) {
-            add(findings, "CLASSLOADER_REFERENCE", "Class loading API", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.INFO, "CLASSLOADER_REFERENCE, "Class loading API", classEntry,
                     "java/lang/ClassLoader",
                     "A ClassLoader reference alone does not show that untrusted classes are loaded.");
         }
         if (classNames.contains("java/lang/reflect/Method")
                 || classNames.contains("java/lang/reflect/Field")
                 || classNames.contains("java/lang/reflect/Constructor")) {
-            add(findings, "REFLECTION", "Reflection", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.INFO, "REFLECTION, "Reflection", classEntry,
                     "java/lang/reflect API reference",
                     "The class references reflection APIs; this is common in legitimate frameworks too.");
         }
@@ -194,7 +194,7 @@ public final class SuspiciousApiScanner {
                 || classNames.contains("java/net/http/HttpClient")
                 || classNames.contains("java/net/http/HttpRequest")
                 || classNames.contains("java/net/http/WebSocket")) {
-            add(findings, "NETWORK_ACCESS", "Network access", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.INFO, "NETWORK_ACCESS, "Network access", classEntry,
                     "java/net networking API reference",
                     "The class references networking APIs; online plugins may use these legitimately.");
         }
@@ -202,7 +202,7 @@ public final class SuspiciousApiScanner {
                 || methods.contains(new MethodReference("java/lang/System", "loadLibrary"))
                 || methods.contains(new MethodReference("java/lang/Runtime", "load"))
                 || methods.contains(new MethodReference("java/lang/Runtime", "loadLibrary"))) {
-            add(findings, "NATIVE_LIBRARY_LOADING", "Native library loading", classEntry,
+            add(findings, SuspiciousApiScanResult.Severity.HIGH, "NATIVE_LIBRARY_LOADING, "Native library loading", classEntry,
                     "System.load / System.loadLibrary / Runtime.load / Runtime.loadLibrary",
                     "The class references native library loading, which requires additional trust review.");
         }
@@ -226,7 +226,7 @@ public final class SuspiciousApiScanner {
         };
         for (String indicator : indicators) {
             if ((" " + tokenized + " ").contains(" " + indicator + " ")) {
-                add(findings, "SUSPICIOUS_RESOURCE_NAME", "Suspicious resource name", entryName,
+                add(findings, SuspiciousApiScanResult.Severity.MEDIUM, "SUSPICIOUS_RESOURCE_NAME, "Suspicious resource name", entryName,
                         indicator,
                         "The resource path contains a name commonly associated with unwanted software; verify its purpose.");
                 return;
@@ -252,7 +252,7 @@ public final class SuspiciousApiScanner {
             default -> null;
         };
         if (description != null) {
-            add(findings, "SUSPICIOUS_FILE_TYPE", "Executable or nested payload",
+            add(findings, SuspiciousApiScanResult.Severity.MEDIUM, "SUSPICIOUS_FILE_TYPE, "Executable or nested payload",
                     entryName, extension,
                     "The archive contains a " + description
                             + ". This may be legitimate, but its presence should be reviewed.");
@@ -261,18 +261,12 @@ public final class SuspiciousApiScanner {
 
     private static void add(
             List<SuspiciousApiScanResult.Finding> findings,
+            SuspiciousApiScanResult.Severity severity,
             String id,
             String category,
             String classEntry,
             String evidence,
             String explanation) {
-        SuspiciousApiScanResult.Severity severity = switch (id) {
-            case "PROCESS_EXECUTION", "PROCESS_BUILDER", "DYNAMIC_CLASS_LOADING",
-                    "NATIVE_LIBRARY_LOADING" -> SuspiciousApiScanResult.Severity.HIGH;
-            case "SUSPICIOUS_RESOURCE_NAME", "SUSPICIOUS_FILE_TYPE" ->
-                    SuspiciousApiScanResult.Severity.MEDIUM;
-            default -> SuspiciousApiScanResult.Severity.INFO;
-        };
         findings.add(new SuspiciousApiScanResult.Finding(
                 id, category, classEntry, evidence, explanation, severity));
     }
