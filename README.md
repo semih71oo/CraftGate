@@ -40,6 +40,8 @@ CraftGate labels findings with three severity levels:
 
 JSON check entries include `severity` and a practical `remediation` suggestion. Severity is a prioritization aid; it is not a security score or proof that a plugin is safe or unsafe.
 
+The optional Paper API compatibility workflow resolves the dynamic dependency version `26.3.build.+`. Because this is not pinned to one build, a newly published Paper build can change the resolved API and cause the workflow to fail even when CraftGate's source code has not changed.
+
 ## Requirements
 
 - Java 21 or newer to run CraftGate.
