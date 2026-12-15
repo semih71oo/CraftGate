@@ -270,17 +270,26 @@ class SuspiciousApiScannerTest {
             output.writeInt(0xCAFEBABE);
             output.writeShort(0);
             output.writeShort(majorVersion);
-            output.writeShort(5);
+            output.writeShort(9);
+            output.writeByte(1);
+            output.writeUTF("dynamicName");
+            output.writeByte(1);
+            output.writeUTF("Ljava/lang/Object;");
+            output.writeByte(12);
+            output.writeShort(1);
+            output.writeShort(2);
             output.writeByte(17);
             output.writeShort(0);
-            output.writeShort(0);
+            output.writeShort(3);
             output.writeByte(18);
             output.writeShort(0);
-            output.writeShort(0);
+            output.writeShort(3);
+            output.writeByte(1);
+            output.writeUTF("sample.module");
             output.writeByte(19);
-            output.writeShort(0);
+            output.writeShort(6);
             output.writeByte(20);
-            output.writeShort(0);
+            output.writeShort(6);
         }
         return bytes.toByteArray();
     }
