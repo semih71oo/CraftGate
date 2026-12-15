@@ -7,7 +7,9 @@ It performs read-only checks and never loads or executes classes from the inspec
 ## Current checks
 
 - Verifies that the JAR archive can be read.
-- Finds and parses the root-level `plugin.yml`.
+- Finds and parses either the root-level `plugin.yml` (Bukkit-compatible format) or `paper-plugin.yml` (Paper-native format).
+- Validates Paper-native `dependencies.bootstrap` and `dependencies.server` mappings, including each dependency's `load`, `required`, and `join-classpath` options.
+- Validates optional Paper `bootstrapper` and `loader` class-name syntax; it does not load those classes or confirm that their class files exist.
 - Validates optional `depend`, `softdepend`, and `loadbefore` lists, including malformed entries, duplicates, self-dependencies, and required/optional overlap.
 - Checks the required `name`, `version`, and `main` metadata.
 - Validates an optional, quoted Paper `api-version` using the documented numeric `major.minor` or `major.minor.patch` format (starting at 1.13). If omitted, reports the legacy-metadata warning without failing validation.
@@ -20,11 +22,11 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
 - Reviews archive entry names for suspicious resource-name indicators and executable, script, or nested-archive file extensions.
 
-CraftGate currently supports the root-level `plugin.yml` descriptor. The Paper-specific `paper-plugin.yml` descriptor is not supported yet.
+When a JAR contains `paper-plugin.yml`, CraftGate uses that file as the primary descriptor for its Paper-targeted checks. If both descriptor files are present, `plugin.yml` is not independently validated by this version; CraftGate does not claim that the Bukkit-compatible metadata is also valid. Paper's native plugin format is documented by PaperMC as experimental and is not a drop-in replacement for `plugin.yml`. See the [Paper plugins documentation](https://docs.papermc.io/paper/dev/getting-started/paper-plugins/).
 
 The suspicious-API review is heuristic triage, not malware detection. Sensitive APIs and file names can appear in legitimate plugins, so findings require manual review and are not proof of malicious behavior. CraftGate does not load or execute scanned classes. The scan has defensive limits on archive entries, class count, class-file size, total class bytes, and finding count; if a limit or parsing problem prevents a complete scan, the result is reported as inconclusive rather than clean.
 
-API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. Preview-feature class files require the exact Java release that produced them and JVM preview features enabled; CraftGate treats a selected target as incompatible unless those runtime settings can be independently verified. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
+API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in the selected descriptor; they do not confirm that other dependency plugins are installed. Paper-native dependency options are checked for supported section names and option types, but CraftGate does not simulate Paper's load-order resolution. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. Preview-feature class files require the exact Java release that produced them and JVM preview features enabled; CraftGate treats a selected target as incompatible unless those runtime settings can be independently verified. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Finding severity
 
