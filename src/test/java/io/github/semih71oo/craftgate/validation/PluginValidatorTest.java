@@ -96,8 +96,8 @@ class PluginValidatorTest {
         Path jar = temporaryDirectory.resolve("paper-native-only.jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("paper-plugin.yml"));
-            output.write(("name: NativePaperPlugin\\nversion: '1.0'\\nmain: com.example.NativeMain\\n"
-                    + "dependencies:\\n  server:\\n    Metrics:\\n      required: false\\n")
+            output.write(("name: NativePaperPlugin\nversion: '1.0'\nmain: com.example.NativeMain\n"
+                    + "dependencies:\n  server:\n    Metrics:\n      required: false\n")
                     .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
             output.putNextEntry(new JarEntry("com/example/NativeMain.class"));

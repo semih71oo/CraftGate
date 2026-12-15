@@ -145,8 +145,8 @@ class PluginYmlReaderTest {
 
     @Test
     void rejectsDuplicateYamlKeys() throws IOException {
-        Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n"
-                + "name: ShadowPlugin\\n");
+        Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\n"
+                + "name: ShadowPlugin\n");
 
         PluginYmlResult result = PluginYmlReader.read(jar);
 
@@ -157,9 +157,9 @@ class PluginYmlReaderTest {
     @Test
     void rejectsYamlWithTooManyAliases() throws IOException {
         StringBuilder yaml = new StringBuilder(
-                "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\nbase: &shared [value]\\n");
+                "name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\nbase: &shared [value]\n");
         for (int i = 0; i < 21; i++) {
-            yaml.append("alias").append(i).append(": *shared\\n");
+            yaml.append("alias").append(i).append(": *shared\n");
         }
         Path jar = createJar(yaml.toString());
 
@@ -172,8 +172,8 @@ class PluginYmlReaderTest {
     @Test
     void rejectsYamlExceedingNestingDepthLimit() throws IOException {
         String nested = "[".repeat(25) + "value" + "]".repeat(25);
-        Path jar = createJar("name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\nextra: "
-                + nested + "\\n");
+        Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\nextra: "
+                + nested + "\n");
 
         PluginYmlResult result = PluginYmlReader.read(jar);
 
@@ -183,7 +183,7 @@ class PluginYmlReaderTest {
 
     @Test
     void reportsClearErrorWhenPluginYmlExceedsSizeLimit() throws IOException {
-        String oversized = "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\n#"
+        String oversized = "name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\n#"
                 + "x".repeat(1_048_600);
         Path jar = createJar(oversized);
 
@@ -235,11 +235,11 @@ class PluginYmlReaderTest {
         Path jar = temporaryDirectory.resolve("both-descriptors-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
-            output.write("name: BukkitFormat\\nversion: '1.0'\\nmain: example.bukkit.Main\\n"
+            output.write("name: BukkitFormat\nversion: '1.0'\nmain: example.bukkit.Main\n"
                     .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
             output.putNextEntry(new JarEntry("paper-plugin.yml"));
-            output.write("name: PaperFormat\\nversion: '2.0'\\nmain: example.paper.Main\\n"
+            output.write("name: PaperFormat\nversion: '2.0'\nmain: example.paper.Main\n"
                     .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
         }
