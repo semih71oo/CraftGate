@@ -42,8 +42,7 @@ public final class CraftGate {
             language = chooseLanguage(input);
             saveLanguage(languageFile, language);
             if (changeLanguage) {
-                System.out.println(language == Language.TURKISH
-                        ? "Dil tercihi kaydedildi." : "Language preference saved.");
+                System.out.println(Messages.text(language, "Language preference saved.", "Dil tercihi kaydedildi."));
                 return 0;
             }
         }
@@ -86,14 +85,11 @@ public final class CraftGate {
             return 2;
         }
 
-        System.out.println(language == Language.TURKISH
-                ? "CraftGate - Paper eklenti kontrol aracı"
-                : "CraftGate - Paper plugin checker");
-        System.out.println((language == Language.TURKISH ? "Kontrol edilen dosya: " : "Inspecting file: ")
+        System.out.println(Messages.text(language, "CraftGate - Paper plugin checker", "CraftGate - Paper eklenti kontrol aracı"));
+        System.out.println((Messages.text(language, "Inspecting file: ", "Kontrol edilen dosya: "))
                 + jarPath.toAbsolutePath().normalize());
         if (targetJavaVersion != null) {
-            System.out.println((language == Language.TURKISH
-                    ? "Hedef sunucu Java sürümü: " : "Target server Java version: ") + targetJavaVersion);
+            System.out.println((Messages.text(language, "Target server Java version: ", "Hedef sunucu Java sürümü: ")) + targetJavaVersion);
         }
         System.out.println();
 
@@ -117,60 +113,56 @@ public final class CraftGate {
             try {
                 Files.createDirectories(jsonPath.getParent());
                 JsonReportWriter.write(jsonPath, jarPath, report);
-                System.out.println((language == Language.TURKISH
-                        ? "JSON raporu kaydedildi: " : "JSON report saved: ") + jsonPath);
+                System.out.println((Messages.text(language, "JSON report saved: ", "JSON raporu kaydedildi: ")) + jsonPath);
             } catch (IOException | SecurityException exception) {
                 error(language, "Could not write JSON report: " + exception.getMessage(),
                         "JSON raporu yazılamadı: " + exception.getMessage());
                 return 2;
             }
         }
-        ConsoleReporter.printCheck(language, language == Language.TURKISH ? "JAR dosyası" : "JAR archive",
+        ConsoleReporter.printCheck(language, Messages.text(language, "JAR archive", "JAR dosyası"),
                 report.jar().readable(), localize(report.jar().message(), language));
 
         PluginYmlResult pluginYml = report.pluginYml();
         printCheck(language, "plugin.yml", pluginYml.valid(),
                 pluginYml.valid()
-                        ? (language == Language.TURKISH ? "Gerekli bilgiler doğru." : "Required metadata is valid.")
+                        ? (Messages.text(language, "Required metadata is valid.", "Gerekli bilgiler doğru."))
                         : localize(String.join(" ", pluginYml.errors()), language));
 
         PluginDescriptor descriptor = pluginYml.descriptor();
         if (descriptor != null) {
-            System.out.println("  " + (language == Language.TURKISH ? "Eklenti adı: " : "Plugin name: ")
+            System.out.println("  " + (Messages.text(language, "Plugin name: ", "Eklenti adı: "))
                     + descriptor.name());
-            System.out.println("  " + (language == Language.TURKISH ? "Sürüm: " : "Version: ")
+            System.out.println("  " + (Messages.text(language, "Version: ", "Sürüm: "))
                     + descriptor.version());
-            System.out.println("  " + (language == Language.TURKISH ? "Ana sınıf: " : "Main class: ")
+            System.out.println("  " + (Messages.text(language, "Main class: ", "Ana sınıf: "))
                     + descriptor.main());
             if (descriptor.apiVersion() != null) {
-                System.out.println("  " + (language == Language.TURKISH ? "Paper API sürümü: " : "Paper API version: ")
+                System.out.println("  " + (Messages.text(language, "Paper API version: ", "Paper API sürümü: "))
                         + descriptor.apiVersion());
             } else {
-                System.out.println("  " + (language == Language.TURKISH
-                        ? "[INFO] api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir."
-                        : "[INFO] api-version is not specified; Paper may load this as a legacy plugin."));
+                System.out.println("  " + (Messages.text(language, "[INFO] api-version is not specified; Paper may load this as a legacy plugin.", "[INFO] api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir.")));
             }
             if (!descriptor.depend().isEmpty()) {
-                System.out.println("  " + (language == Language.TURKISH ? "Zorunlu bağımlılıklar: " : "Required dependencies: ")
+                System.out.println("  " + (Messages.text(language, "Required dependencies: ", "Zorunlu bağımlılıklar: "))
                         + String.join(", ", descriptor.depend()));
             }
             if (!descriptor.softdepend().isEmpty()) {
-                System.out.println("  " + (language == Language.TURKISH ? "İsteğe bağlı bağımlılıklar: " : "Optional dependencies: ")
+                System.out.println("  " + (Messages.text(language, "Optional dependencies: ", "İsteğe bağlı bağımlılıklar: "))
                         + String.join(", ", descriptor.softdepend()));
             }
             if (!descriptor.loadbefore().isEmpty()) {
-                System.out.println("  " + (language == Language.TURKISH ? "Önce yüklenmesi gerekenler: " : "Load before: ")
+                System.out.println("  " + (Messages.text(language, "Load before: ", "Önce yüklenmesi gerekenler: "))
                         + String.join(", ", descriptor.loadbefore()));
             }
         }
 
-        printCheck(language, language == Language.TURKISH ? "Ana sınıf" : "Main class",
+        printCheck(language, Messages.text(language, "Main class", "Ana sınıf"),
                 report.mainClass().found(), localize(report.mainClass().message(), language));
-        printCheck(language, language == Language.TURKISH ? "Java bytecode sürümü" : "Java bytecode version",
+        printCheck(language, Messages.text(language, "Java bytecode version", "Java bytecode sürümü"),
                 report.bytecodeVersion().readable(), localize(report.bytecodeVersion().message(), language));
         if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
-            printCheck(language, language == Language.TURKISH
-                            ? "Hedef Java uyumluluğu" : "Target Java compatibility",
+            printCheck(language, Messages.text(language, "Target Java compatibility", "Hedef Java uyumluluğu"),
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
                     localize(report.bytecodeVersion().targetCompatibilityMessage(), language));
         }
@@ -184,20 +176,14 @@ public final class CraftGate {
                     == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SUSPICIOUS
                     || report.suspiciousApiScan().status()
                     == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE) {
-                System.out.println(language == Language.TURKISH
-                        ? "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."
-                        : "RESULT: BASE CHECKS PASS - Review the security scan findings separately.");
+                System.out.println(Messages.text(language, "RESULT: BASE CHECKS PASS - Review the security scan findings separately.", "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."));
             } else {
-                System.out.println(language == Language.TURKISH
-                        ? "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."
-                        : "RESULT: PASS - No issues were found by the current checks.");
+                System.out.println(Messages.text(language, "RESULT: PASS - No issues were found by the current checks.", "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."));
             }
             return 0;
         }
 
-        System.out.println(language == Language.TURKISH
-                ? "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."
-                : "RESULT: FAIL - Review the findings above.");
+        System.out.println(Messages.text(language, "RESULT: FAIL - Review the findings above.", "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."));
         return 1;
     }
 
