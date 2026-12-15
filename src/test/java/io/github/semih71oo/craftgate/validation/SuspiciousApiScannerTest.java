@@ -229,6 +229,66 @@ class SuspiciousApiScannerTest {
         assertTrue(result.findings().isEmpty());
     }
 
+    @Test
+    void stopsWhenArchiveEntryLimitIsExceeded() throws IOException {
+        Path jar = createJarWithEntries("one.txt", "two.txt", "three.txt");
+        SuspiciousApiScanner.ScanLimits limits =
+                new SuspiciousApiScanner.ScanLimits(10, 2, 10, 1024, 1024);
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar, limits);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertTrue(result.message().contains("archive-entry safety limit"));
+    }
+
+    @Test
+    void stopsWhenClassCountLimitIsExceeded() throws IOException {
+        Path jar = createJarWithEntries("one.class", "two.class");
+        SuspiciousApiScanner.ScanLimits limits =
+                new SuspiciousApiScanner.ScanLimits(1, 10, 10, 1024, 1024);
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar, limits);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertTrue(result.message().contains("class-count safety limit"));
+    }
+
+    @Test
+    void stopsWhenOneClassExceedsPerFileByteLimit() throws IOException {
+        Path jar = createJarWithEntries("large.class");
+        SuspiciousApiScanner.ScanLimits limits =
+                new SuspiciousApiScanner.ScanLimits(10, 10, 10, 1, 1024);
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar, limits);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertTrue(result.message().contains("per-file size limit"));
+    }
+
+    @Test
+    void stopsWhenTotalClassDataLimitIsExceeded() throws IOException {
+        Path jar = createJarWithEntries("first.class", "second.class");
+        SuspiciousApiScanner.ScanLimits limits =
+                new SuspiciousApiScanner.ScanLimits(10, 10, 10, 1024, 20);
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar, limits);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertTrue(result.message().contains("total class-data safety limit"));
+    }
+
+    private Path createJarWithEntries(String... entryNames) throws IOException {
+        Path jar = tempDir.resolve("limited-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            for (String entryName : entryNames) {
+                output.putNextEntry(new JarEntry(entryName));
+                output.write(entryName.endsWith(".class") ? classWithPlainText() : new byte[]{1, 2, 3});
+                output.closeEntry();
+            }
+        }
+        return jar;
+    }
+
     private Path createJarWithResources(String... resourceNames) throws IOException {
         Path jar = tempDir.resolve("resources-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
