@@ -269,7 +269,7 @@ class SuspiciousApiScannerTest {
     void stopsWhenTotalClassDataLimitIsExceeded() throws IOException {
         Path jar = createJarWithEntries("first.class", "second.class");
         SuspiciousApiScanner.ScanLimits limits =
-                new SuspiciousApiScanner.ScanLimits(10, 10, 10, 1024, 20);
+                new SuspiciousApiScanner.ScanLimits(10, 10, 10, 1024, 19);
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar, limits);
 
