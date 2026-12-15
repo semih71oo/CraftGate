@@ -314,7 +314,7 @@ public final class CraftGate {
 
 
     private static void error(Language language, String english, String turkish) {
-        System.err.println(language == Language.TURKISH ? turkish : english);
+        System.err.println(Messages.text(language, english, turkish));
     }
 
     private static String localize(String message, Language language) {
