@@ -42,7 +42,7 @@ public final class CraftGate {
             language = ConsoleReporter.chooseLanguage(input);
             saveLanguage(languageFile, language);
             if (changeLanguage) {
-                System.out.println(Messages.text(language, "Language preference saved.", "Dil tercihi kaydedildi."));
+                ConsoleReporter.printLanguageSaved(language);
                 return 0;
             }
         }
@@ -53,7 +53,7 @@ public final class CraftGate {
             return parsed.invalid() ? 2 : 0;
         }
         if (parsed.errorEnglish() != null) {
-            error(language, parsed.errorEnglish(), parsed.errorTurkish());
+            ConsoleReporter.error(language, parsed.errorEnglish(), parsed.errorTurkish());
             return 2;
         }
 
@@ -85,13 +85,7 @@ public final class CraftGate {
             return 2;
         }
 
-        System.out.println(Messages.text(language, "CraftGate - Paper plugin checker", "CraftGate - Paper eklenti kontrol aracı"));
-        System.out.println((Messages.text(language, "Inspecting file: ", "Kontrol edilen dosya: "))
-                + jarPath.toAbsolutePath().normalize());
-        if (targetJavaVersion != null) {
-            System.out.println((Messages.text(language, "Target server Java version: ", "Hedef sunucu Java sürümü: ")) + targetJavaVersion);
-        }
-        System.out.println();
+        ConsoleReporter.printStart(language, jarPath, targetJavaVersion);
 
         PluginValidationReport report = PluginValidator.validate(jarPath, targetJavaVersion);
 
@@ -113,7 +107,7 @@ public final class CraftGate {
             try {
                 Files.createDirectories(jsonPath.getParent());
                 JsonReportWriter.write(jsonPath, jarPath, report);
-                System.out.println((Messages.text(language, "JSON report saved: ", "JSON raporu kaydedildi: ")) + jsonPath);
+                ConsoleReporter.printJsonSaved(language, jsonPath);
             } catch (IOException | SecurityException exception) {
                 error(language, "Could not write JSON report: " + exception.getMessage(),
                         "JSON raporu yazılamadı: " + exception.getMessage());
@@ -129,33 +123,7 @@ public final class CraftGate {
                         ? (Messages.text(language, "Required metadata is valid.", "Gerekli bilgiler doğru."))
                         : localize(String.join(" ", pluginYml.errors()), language));
 
-        PluginDescriptor descriptor = pluginYml.descriptor();
-        if (descriptor != null) {
-            System.out.println("  " + (Messages.text(language, "Plugin name: ", "Eklenti adı: "))
-                    + descriptor.name());
-            System.out.println("  " + (Messages.text(language, "Version: ", "Sürüm: "))
-                    + descriptor.version());
-            System.out.println("  " + (Messages.text(language, "Main class: ", "Ana sınıf: "))
-                    + descriptor.main());
-            if (descriptor.apiVersion() != null) {
-                System.out.println("  " + (Messages.text(language, "Paper API version: ", "Paper API sürümü: "))
-                        + descriptor.apiVersion());
-            } else {
-                System.out.println("  " + (Messages.text(language, "[INFO] api-version is not specified; Paper may load this as a legacy plugin.", "[INFO] api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir.")));
-            }
-            if (!descriptor.depend().isEmpty()) {
-                System.out.println("  " + (Messages.text(language, "Required dependencies: ", "Zorunlu bağımlılıklar: "))
-                        + String.join(", ", descriptor.depend()));
-            }
-            if (!descriptor.softdepend().isEmpty()) {
-                System.out.println("  " + (Messages.text(language, "Optional dependencies: ", "İsteğe bağlı bağımlılıklar: "))
-                        + String.join(", ", descriptor.softdepend()));
-            }
-            if (!descriptor.loadbefore().isEmpty()) {
-                System.out.println("  " + (Messages.text(language, "Load before: ", "Önce yüklenmesi gerekenler: "))
-                        + String.join(", ", descriptor.loadbefore()));
-            }
-        }
+        ConsoleReporter.printPluginDescriptor(language, pluginYml.descriptor());
 
         ConsoleReporter.printCheck(language, Messages.text(language, "Main class", "Ana sınıf"),
                 report.mainClass().found(), localize(report.mainClass().message(), language));
@@ -170,21 +138,7 @@ public final class CraftGate {
         ConsoleReporter.printSuspiciousApiScan(language, report);
         ConsoleReporter.printSeveritySummary(language, report);
 
-        System.out.println();
-        if (report.valid()) {
-            if (report.suspiciousApiScan().status()
-                    == SuspiciousApiScanResult.Status.SUSPICIOUS
-                    || report.suspiciousApiScan().status()
-                    == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE) {
-                System.out.println(Messages.text(language, "RESULT: BASE CHECKS PASS - Review the security scan findings separately.", "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."));
-            } else {
-                System.out.println(Messages.text(language, "RESULT: PASS - No issues were found by the current checks.", "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."));
-            }
-            return 0;
-        }
-
-        System.out.println(Messages.text(language, "RESULT: FAIL - Review the findings above.", "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."));
-        return 1;
+        return ConsoleReporter.printFinalResult(language, report);
     }
 
     private static boolean sameFileOrCannotVerify(Path first, Path second) {
@@ -226,12 +180,8 @@ public final class CraftGate {
             Files.createDirectories(languageFile.getParent());
             Files.writeString(languageFile, language.name(), StandardCharsets.UTF_8);
         } catch (IOException | SecurityException exception) {
-            System.err.println("Could not save language preference. / Dil tercihi kaydedilemedi.");
+            ConsoleReporter.printLanguageSaveFailure();
         }
-    }
-
-    private static void error(Language language, String english, String turkish) {
-        System.err.println(Messages.text(language, english, turkish));
     }
 
     private static String localize(String message, Language language) {
