@@ -33,7 +33,20 @@ class PluginValidatorTest {
         assertTrue(report.mainClass().found());
         assertTrue(report.bytecodeVersion().readable());
         assertEquals("Java 21", report.bytecodeVersion().javaVersion());
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, report.suspiciousApiScan().status());
         assertTrue(report.valid());
+    }
+
+    @Test
+    void reportsSuspiciousResourceThroughFullValidationWithoutFailingBaseChecks() throws IOException {
+        Path jar = createPluginJarWithSuspiciousResource();
+
+        PluginValidationReport report = PluginValidator.validate(jar);
+
+        assertTrue(report.valid());
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, report.suspiciousApiScan().status());
+        assertTrue(report.suspiciousApiScan().findings().stream()
+                .anyMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")));
     }
 
     @Test
@@ -78,6 +91,25 @@ class PluginValidatorTest {
         assertFalse(report.valid());
     }
 
+    private Path createPluginJarWithSuspiciousResource() throws IOException {
+        Path jar = temporaryDirectory.resolve("plugin-suspicious-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("plugin.yml"));
+            output.write(("name: ExamplePlugin\\nversion: 1.0.0\\nmain: com.example.PluginMain\\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+
+            output.putNextEntry(new JarEntry("com/example/PluginMain.class"));
+            output.write(classHeader(65));
+            output.closeEntry();
+
+            output.putNextEntry(new JarEntry("assets/backdoor.dat"));
+            output.write(new byte[]{1, 2, 3});
+            output.closeEntry();
+        }
+        return jar;
+    }
+
     private Path createPluginJar(String pluginYml, String classEntry, byte[] classBytes) throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
@@ -97,7 +129,8 @@ class PluginValidatorTest {
                 (byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE,
                 0x00, 0x00,
                 (byte) ((majorVersion >>> 8) & 0xFF),
-                (byte) (majorVersion & 0xFF)
+                (byte) (majorVersion & 0xFF),
+                0x00, 0x01
         };
     }
 }
