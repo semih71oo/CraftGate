@@ -53,30 +53,30 @@ public final class PluginYmlReader {
 
     static PluginYmlResult read(JarFile jarFile) {
         try {
-        JarEntry pluginYml = null;
-        Enumeration<JarEntry> entries = jarFile.entries();
-
-        while (entries.hasMoreElements()) {
-            JarEntry entry = entries.nextElement();
-            if (PLUGIN_YML.equals(entry.getName()) && !entry.isDirectory()) {
-                if (pluginYml != null) {
-                    return failure(true, "The archive contains more than one root-level plugin.yml entry. Keep exactly one plugin.yml file at the JAR root.");
+            JarEntry pluginYml = null;
+            Enumeration<JarEntry> entries = jarFile.entries();
+    
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                if (PLUGIN_YML.equals(entry.getName()) && !entry.isDirectory()) {
+                    if (pluginYml != null) {
+                        return failure(true, "The archive contains more than one root-level plugin.yml entry. Keep exactly one plugin.yml file at the JAR root.");
+                    }
+                    pluginYml = entry;
                 }
-                pluginYml = entry;
             }
-        }
-
-        if (pluginYml == null) {
-            return failure(false, "The JAR does not contain a root-level plugin.yml file. Add plugin.yml to the root of the plugin JAR, not inside a subfolder.");
-        }
-
-        byte[] content;
-        try (InputStream input = jarFile.getInputStream(pluginYml)) {
-            content = readLimited(input);
-        }
-
-        return parse(content);
-        } catch (PluginYmlTooLargeException exception) {
+    
+            if (pluginYml == null) {
+                return failure(false, "The JAR does not contain a root-level plugin.yml file. Add plugin.yml to the root of the plugin JAR, not inside a subfolder.");
+            }
+    
+            byte[] content;
+            try (InputStream input = jarFile.getInputStream(pluginYml)) {
+                content = readLimited(input);
+            }
+    
+            return parse(content);
+            } catch (PluginYmlTooLargeException exception) {
             return failure(true,
                     "plugin.yml exceeds the 1 MiB size limit. Remove unnecessary content and rebuild the plugin JAR.");
         } catch (IOException | SecurityException exception) {
