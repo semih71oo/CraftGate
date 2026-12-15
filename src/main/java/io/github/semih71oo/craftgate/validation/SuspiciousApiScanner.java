@@ -314,4 +314,3 @@ public final class SuspiciousApiScanner {
         return new ParsedClass(Set.copyOf(classNames), Set.copyOf(methodReferences));
     }
 }
-}
