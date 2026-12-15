@@ -281,6 +281,9 @@ public final class SuspiciousApiScanner {
                     case 1 -> utf8[index] = input.readUTF();
                     case 3, 4 -> input.skipNBytes(4);
                     case 5, 6 -> {
+                        if (index + 1 >= count) {
+                            throw new IOException("Invalid two-slot constant-pool entry.");
+                        }
                         input.skipNBytes(8);
                         index++;
                     }
