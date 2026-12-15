@@ -72,7 +72,7 @@ public final class CraftGate {
             jarArgument = askForJarPath(input, language);
         }
         if (jarArgument == null) {
-            printHelp(language);
+            ConsoleReporter.printHelp(language);
             return 2;
         }
 
@@ -124,7 +124,7 @@ public final class CraftGate {
                 report.jar().readable(), localize(report.jar().message(), language));
 
         PluginYmlResult pluginYml = report.pluginYml();
-        printCheck(language, "plugin.yml", pluginYml.valid(),
+        ConsoleReporter.printCheck(language, "plugin.yml", pluginYml.valid(),
                 pluginYml.valid()
                         ? (Messages.text(language, "Required metadata is valid.", "Gerekli bilgiler doğru."))
                         : localize(String.join(" ", pluginYml.errors()), language));
@@ -157,12 +157,12 @@ public final class CraftGate {
             }
         }
 
-        printCheck(language, Messages.text(language, "Main class", "Ana sınıf"),
+        ConsoleReporter.printCheck(language, Messages.text(language, "Main class", "Ana sınıf"),
                 report.mainClass().found(), localize(report.mainClass().message(), language));
-        printCheck(language, Messages.text(language, "Java bytecode version", "Java bytecode sürümü"),
+        ConsoleReporter.printCheck(language, Messages.text(language, "Java bytecode version", "Java bytecode sürümü"),
                 report.bytecodeVersion().readable(), localize(report.bytecodeVersion().message(), language));
         if (report.bytecodeVersion().targetCompatibilityMessage() != null) {
-            printCheck(language, Messages.text(language, "Target Java compatibility", "Hedef Java uyumluluğu"),
+            ConsoleReporter.printCheck(language, Messages.text(language, "Target Java compatibility", "Hedef Java uyumluluğu"),
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()),
                     localize(report.bytecodeVersion().targetCompatibilityMessage(), language));
         }
