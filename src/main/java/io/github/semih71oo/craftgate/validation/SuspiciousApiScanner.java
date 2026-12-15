@@ -108,18 +108,18 @@ public final class SuspiciousApiScanner {
             return inconclusive(scanned, findings, "The archive could not be fully inspected.");
         }
 
-        if (!findings.isEmpty()) {
-            return new SuspiciousApiScanResult(
-                    SuspiciousApiScanResult.Status.SUSPICIOUS,
-                    scanned,
-                    findings,
-                    "Potentially sensitive API or archive-content indicators were found and need manual review.");
-        }
+        boolean highSeverityFinding = findings.stream()
+                .anyMatch(finding -> finding.severity() == SuspiciousApiScanResult.Severity.HIGH);
         return new SuspiciousApiScanResult(
-                SuspiciousApiScanResult.Status.CLEAN,
+                highSeverityFinding ? SuspiciousApiScanResult.Status.SUSPICIOUS
+                        : SuspiciousApiScanResult.Status.CLEAN,
                 scanned,
-                List.of(),
-                "No indicators from the current static checks were found. This is not proof of safety.");
+                findings,
+                highSeverityFinding
+                        ? "High-severity indicators were found and need manual review."
+                        : findings.isEmpty()
+                        ? "No indicators from the current static checks were found. This is not proof of safety."
+                        : "Only informational indicators were found; they do not independently mark the scan suspicious.");
     }
 
     private static void inspect(
@@ -138,8 +138,7 @@ public final class SuspiciousApiScanner {
                     "java/lang/ProcessBuilder",
                     "The class references an API capable of starting an external process.");
         }
-        if (classNames.contains("java/lang/ClassLoader")
-                || methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))
+        if (methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))
                 || methods.contains(new MethodReference(
                         "java/lang/invoke/MethodHandles$Lookup", "defineClass"))
                 || methods.contains(new MethodReference(
@@ -149,6 +148,12 @@ public final class SuspiciousApiScanner {
             add(findings, "DYNAMIC_CLASS_LOADING", "Dynamic class loading", classEntry,
                     "ClassLoader / defineClass / MethodHandles.Lookup reference",
                     "The class references APIs that can define or load classes dynamically.");
+        }
+        if (classNames.contains("java/lang/ClassLoader")
+                && !methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))) {
+            add(findings, "CLASSLOADER_REFERENCE", "Class loading API", classEntry,
+                    "java/lang/ClassLoader",
+                    "A ClassLoader reference alone does not show that untrusted classes are loaded.");
         }
         if (classNames.contains("java/lang/reflect/Method")
                 || classNames.contains("java/lang/reflect/Field")
@@ -194,7 +199,8 @@ public final class SuspiciousApiScanner {
                 "passwordstealer",
                 "infostealer",
                 "backdoor",
-                "dropper"
+                "malwaredropper",
+                "maliciousdropper"
         };
         for (String indicator : indicators) {
             if ((" " + tokenized + " ").contains(" " + indicator + " ")) {
@@ -238,7 +244,13 @@ public final class SuspiciousApiScanner {
             String classEntry,
             String evidence,
             String explanation) {
-        findings.add(new SuspiciousApiScanResult.Finding(id, category, classEntry, evidence, explanation));
+        SuspiciousApiScanResult.Severity severity = switch (id) {
+            case "PROCESS_EXECUTION", "PROCESS_BUILDER", "DYNAMIC_CLASS_LOADING",
+                    "NATIVE_LIBRARY_LOADING" -> SuspiciousApiScanResult.Severity.HIGH;
+            default -> SuspiciousApiScanResult.Severity.INFO;
+        };
+        findings.add(new SuspiciousApiScanResult.Finding(
+                id, category, classEntry, evidence, explanation, severity));
     }
 
     private static SuspiciousApiScanResult inconclusive(
