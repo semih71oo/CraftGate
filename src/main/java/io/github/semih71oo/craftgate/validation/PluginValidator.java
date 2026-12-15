@@ -50,7 +50,7 @@ public final class PluginValidator {
             return new PluginValidationReport(
                     jarResult, pluginYmlResult, mainClassResult, bytecodeVersionResult, suspiciousApiScan);
         } catch (IOException | SecurityException exception) {
-            return skipped(JarValidator.validate(path));
+            return skipped(JarValidator.unreadableResult());
         }
     }
 
