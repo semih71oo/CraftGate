@@ -25,11 +25,16 @@ final class JsonReportWriter {
     static String toJson(Path jar, PluginValidationReport report) {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
-        field(json, "schemaVersion", "1", false, 1);
+        field(json, "schemaVersion", "1", true, 1);
         field(json, "tool", quote("CraftGate"), true, 1);
         field(json, "file", quote(jar.toAbsolutePath().normalize().toString()), true, 1);
         field(json, "result", quote(report.valid() ? "PASS" : "FAIL"), true, 1);
         field(json, "securityReviewStatus", quote(report.suspiciousApiScan().status().name()), true, 1);
+
+        boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
+        boolean missingApiVersion = report.pluginYml().descriptor() != null
+                && report.pluginYml().descriptor().apiVersion() == null;
+        boolean hasSecurityScan = report.suspiciousApiScan().status() != SuspiciousApiScanResult.Status.SKIPPED;
 
         json.append("  \"checks\": [\n");
         check(json, "jar_archive", report.jar().readable(), "CRITICAL", report.jar().message(),
@@ -42,10 +47,6 @@ final class JsonReportWriter {
                         : String.join(" ", report.pluginYml().errors()), true);
         check(json, "main_class", report.mainClass().found(), "CRITICAL", report.mainClass().message(),
                 "Ensure the declared main class exists inside the JAR.", true);
-        boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
-        boolean hasSecurityScan = report.suspiciousApiScan().status() != SuspiciousApiScanResult.Status.SKIPPED;
-        boolean missingApiVersion = report.pluginYml().descriptor() != null
-                && report.pluginYml().descriptor().apiVersion() == null;
         check(json, "bytecode", report.bytecodeVersion().readable(), "WARNING",
                 report.bytecodeVersion().message(),
                 "Verify the class files and build output with the intended Java toolchain.",
@@ -57,11 +58,13 @@ final class JsonReportWriter {
                     "Build the plugin for a Java version supported by the target server.",
                     missingApiVersion || hasSecurityScan);
         }
-        if (report.pluginYml().descriptor() != null
-                && report.pluginYml().descriptor().apiVersion() == null) {
+        if (missingApiVersion) {
             check(json, "paper_api_version_metadata", true, "INFO",
                     "The optional api-version field is not specified; Paper may treat this as a legacy plugin.",
                     "Consider declaring a quoted api-version after verifying the Paper API target.", hasSecurityScan);
+        }
+        if (hasSecurityScan) {
+            securityReviewCheck(json, report.suspiciousApiScan(), false);
         }
         json.append("  ],\n");
 
@@ -95,9 +98,29 @@ final class JsonReportWriter {
         field(json, "compatibleWithTarget", nullableBoolean(report.bytecodeVersion().compatibleWithTarget()), false, 2);
         json.append("  },\n");
 
+        SuspiciousApiScanResult scan = report.suspiciousApiScan();
+        json.append("  \"securityScan\": {\n");
+        field(json, "status", quote(scan.status().name()), true, 2);
+        field(json, "scannedClasses", Integer.toString(scan.scannedClasses()), true, 2);
+        field(json, "message", quote(scan.message()), true, 2);
+        json.append("    \"findings\": [\n");
+        for (int i = 0; i < scan.findings().size(); i++) {
+            SuspiciousApiScanResult.Finding finding = scan.findings().get(i);
+            json.append("      {\n");
+            field(json, "ruleId", quote(finding.ruleId()), true, 4);
+            field(json, "category", quote(finding.category()), true, 4);
+            field(json, "classEntry", quote(finding.classEntry()), true, 4);
+            field(json, "evidence", quote(finding.evidence()), true, 4);
+            field(json, "explanation", quote(finding.explanation()), false, 4);
+            json.append("      }").append(i + 1 < scan.findings().size() ? "," : "").append("\n");
+        }
+        json.append("    ]\n");
+        json.append("  },\n");
+
         json.append("  \"limitations\": [\n");
         json.append("    ").append(quote("Static inspection only; plugin code is never loaded or executed.")).append(",\n");
-        json.append("    ").append(quote("A passing report is not a security audit or a guarantee of runtime compatibility.")).append("\n");
+        json.append("    ").append(quote("Sensitive API references can be legitimate and are not proof of malware.")).append(",\n");
+        json.append("    ").append(quote("A clean result only means that the current limited indicator set found no matches; it is not proof of safety.")).append("\n");
         json.append("  ]\n");
         json.append("}\n");
         return json.toString();
@@ -114,18 +137,17 @@ final class JsonReportWriter {
         json.append("    }").append(comma ? "," : "").append("\n");
     }
 
-    private static void securityReviewCheck(
-            StringBuilder json, SuspiciousApiScanResult scan, boolean comma) {
+    private static void securityReviewCheck(StringBuilder json, SuspiciousApiScanResult scan, boolean comma) {
         boolean clean = scan.status() == SuspiciousApiScanResult.Status.CLEAN;
         String status = clean ? "PASS" : scan.status() == SuspiciousApiScanResult.Status.SUSPICIOUS
                 ? "REVIEW" : "INCONCLUSIVE";
-        json.append("    {\\n");
+        json.append("    {\n");
         field(json, "id", quote("suspicious_api_references"), true, 3);
         field(json, "status", quote(status), true, 3);
         field(json, "severity", quote(clean ? "INFO" : "WARNING"), true, 3);
         field(json, "message", quote(scan.message()), true, 3);
-        field(json, "remediation", quote("Manually review each listed API reference in context; do not treat an API reference alone as proof of malicious behavior."), false, 3);
-        json.append("    }").append(comma ? "," : "").append("\\n");
+        field(json, "remediation", quote("Manually review each listed API reference in context; an API reference alone is not proof of malicious behavior."), false, 3);
+        json.append("    }").append(comma ? "," : "").append("\n");
     }
 
     private static void field(StringBuilder json, String name, String value, boolean comma, int indent) {
@@ -157,25 +179,25 @@ final class JsonReportWriter {
     }
 
     private static String quote(String value) {
-        StringBuilder escaped = new StringBuilder("\"");
+        StringBuilder escaped = new StringBuilder("\\\"");
         for (int i = 0; i < value.length(); i++) {
             char character = value.charAt(i);
             if (character == '"') {
-                escaped.append("\\\"");
-            } else if (character == '\\') {
-                escaped.append("\\\\");
-            } else if (character == '\b') {
-                escaped.append("\\b");
-            } else if (character == '\f') {
-                escaped.append("\\f");
-            } else if (character == '\n') {
-                escaped.append("\\n");
-            } else if (character == '\r') {
-                escaped.append("\\r");
-            } else if (character == '\t') {
-                escaped.append("\\t");
+                escaped.append("\\\\"");
+            } else if (character == '\\\\') {
+                escaped.append("\\\\\\\\");
+            } else if (character == '\\b') {
+                escaped.append("\\\\b");
+            } else if (character == '\\f') {
+                escaped.append("\\\\f");
+            } else if (character == '\\n') {
+                escaped.append("\\\\n");
+            } else if (character == '\\r') {
+                escaped.append("\\\\r");
+            } else if (character == '\\t') {
+                escaped.append("\\\\t");
             } else if (character < 0x20) {
-                escaped.append('\\').append('u')
+                escaped.append('\\\\').append('u')
                         .append(String.format("%04x", (int) character));
             } else {
                 escaped.append(character);
