@@ -31,6 +31,12 @@ public final class PluginYmlReader {
     private static final String PLUGIN_YML = "plugin.yml";
     private static final int MAX_PLUGIN_YML_BYTES = 1_048_576;
 
+    private static final class PluginYmlTooLargeException extends IOException {
+        private PluginYmlTooLargeException() {
+            super("plugin.yml exceeds the supported size limit.");
+        }
+    }
+
     private PluginYmlReader() {
     }
 
@@ -63,6 +69,9 @@ public final class PluginYmlReader {
             }
 
             return parse(content);
+        } catch (PluginYmlTooLargeException exception) {
+            return failure(true,
+                    "plugin.yml exceeds the 1 MiB size limit. Remove unnecessary content and rebuild the plugin JAR.");
         } catch (IOException | SecurityException exception) {
             return failure(false, "The JAR or its plugin.yml file could not be read. Verify that the archive is complete and that you have permission to read it.");
         }
@@ -77,7 +86,7 @@ public final class PluginYmlReader {
         while ((read = input.read(buffer)) != -1) {
             total += read;
             if (total > MAX_PLUGIN_YML_BYTES) {
-                throw new IOException("plugin.yml exceeds the size limit.");
+                throw new PluginYmlTooLargeException();
             }
             output.write(buffer, 0, read);
         }
