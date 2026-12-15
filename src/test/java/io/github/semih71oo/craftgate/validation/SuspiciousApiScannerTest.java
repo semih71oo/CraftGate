@@ -44,6 +44,32 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void detectsNativeLibraryLoadingMethodsAcrossSystemAndRuntime() throws IOException {
+        Path systemJar = createJar(classWithMethodReference("java/lang/System", "load"));
+        Path runtimeJar = createJar(classWithMethodReference("java/lang/Runtime", "loadLibrary"));
+
+        SuspiciousApiScanResult systemResult = SuspiciousApiScanner.scan(systemJar);
+        SuspiciousApiScanResult runtimeResult = SuspiciousApiScanner.scan(runtimeJar);
+
+        assertTrue(systemResult.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("NATIVE_LIBRARY_LOADING")));
+        assertTrue(runtimeResult.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("NATIVE_LIBRARY_LOADING")));
+    }
+
+    @Test
+    void detectsMethodHandlesHiddenClassDefinition() throws IOException {
+        Path jar = createJar(classWithMethodReference(
+                "java/lang/invoke/MethodHandles$Lookup", "defineHiddenClass"));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("DYNAMIC_CLASS_LOADING")));
+    }
+
+    @Test
     void doesNotFlagSensitiveApiNamesThatAppearOnlyAsPlainText() throws IOException {
         Path jar = createJar(classWithPlainText("java/lang/Runtime", "exec",
                 "java/net/URL", "java/lang/ProcessBuilder"));
@@ -209,6 +235,31 @@ class SuspiciousApiScannerTest {
             output.closeEntry();
         }
         return jar;
+    }
+
+    private byte[] classWithMethodReference(String owner, String method) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(7);
+            output.writeByte(1);
+            output.writeUTF(owner);
+            output.writeByte(7);
+            output.writeShort(1);
+            output.writeByte(1);
+            output.writeUTF(method);
+            output.writeByte(1);
+            output.writeUTF("()V");
+            output.writeByte(12);
+            output.writeShort(3);
+            output.writeShort(4);
+            output.writeByte(10);
+            output.writeShort(2);
+            output.writeShort(5);
+        }
+        return bytes.toByteArray();
     }
 
     private byte[] classWithInvalidClassReference() throws IOException {
