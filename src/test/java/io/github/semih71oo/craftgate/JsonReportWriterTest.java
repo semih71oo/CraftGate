@@ -96,6 +96,31 @@ class JsonReportWriterTest {
     }
 
     @Test
+    void marksIncompleteSecurityScanAsInconclusiveWarningInJson() {
+        var scan = new io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult(
+                io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE,
+                2,
+                List.of(),
+                "A class file could not be parsed safely.");
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(true, new PluginDescriptor(
+                        "TestPlugin", "1.0", "example.Main", "1.20",
+                        List.of(), List.of(), List.of()), List.of()),
+                new MainClassResult(true, "example/Main.class", "Found."),
+                new BytecodeVersionResult(true, 65, "21", null, null, "Readable.", null),
+                scan);
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("\\\"securityReviewStatus\\\": \\\"INCONCLUSIVE\\\""));
+        assertTrue(json.contains("\\\"id\\\": \\\"suspicious_api_references\\\""));
+        assertTrue(json.contains("\\\"status\\\": \\\"INCONCLUSIVE\\\""));
+        assertTrue(json.contains("\\\"severity\\\": \\\"WARNING\\\""));
+        assertTrue(json.contains("\\\"result\\\": \\\"PASS\\\""));
+    }
+
+    @Test
     void includesSuspiciousApiFindingsInSecurityReviewJson() {
         PluginDescriptor descriptor = new PluginDescriptor(
                 "TestPlugin", "1.0", "example.Main", "1.20",
