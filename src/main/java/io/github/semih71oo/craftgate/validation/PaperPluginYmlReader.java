@@ -172,18 +172,20 @@ final class PaperPluginYmlReader {
                     continue;
                 }
                 String load = "OMIT";
+                boolean loadValid = true;
                 if (config.containsKey("load")) {
                     Object rawLoad = config.get("load");
                     if (!(rawLoad instanceof String text)
                             || !List.of("BEFORE", "AFTER", "OMIT").contains(text.trim().toUpperCase(Locale.ROOT))) {
                         errors.add("Paper dependency '" + name + "' field 'load' must be BEFORE, AFTER, or OMIT.");
-                        continue;
+                        loadValid = false;
+                    } else {
+                        load = text.trim().toUpperCase(Locale.ROOT);
                     }
-                    load = ((String) rawLoad).trim().toUpperCase(Locale.ROOT);
                 }
                 Boolean required = booleanOption(config, "required", name, errors);
                 Boolean joinClasspath = booleanOption(config, "join-classpath", name, errors);
-                if (required != null && joinClasspath != null) {
+                if (loadValid && required != null && joinClasspath != null) {
                     result.add(new PaperPluginDependency(section, name.trim(), load, required, joinClasspath));
                 }
             }

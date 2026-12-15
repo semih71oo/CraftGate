@@ -28,6 +28,12 @@ final class Messages {
                 .replace("The JAR does not contain a root-level plugin.yml or paper-plugin.yml file.", "JAR dosyasının kök dizininde plugin.yml veya paper-plugin.yml bulunamadı.")
                 .replace("paper-plugin.yml must contain a YAML mapping at its root.", "paper-plugin.yml dosyasının en üst seviyesi YAML eşlemesi olmalıdır.")
                 .replace("paper-plugin.yml contains invalid or unsupported YAML.", "paper-plugin.yml geçersiz veya desteklenmeyen YAML içeriyor.")
+                .replace("Required field 'name' in paper-plugin.yml is missing or is not a non-empty string.", "paper-plugin.yml içindeki zorunlu 'name' alanı eksik veya boş.")
+                .replace("Required field 'version' in paper-plugin.yml is missing or is not a non-empty string.", "paper-plugin.yml içindeki zorunlu 'version' alanı eksik veya boş.")
+                .replace("Required field 'main' in paper-plugin.yml is missing or is not a non-empty string.", "paper-plugin.yml içindeki zorunlu 'main' alanı eksik veya boş.")
+                .replace("Paper dependency section names must be 'bootstrap' or 'server'.", "Paper bağımlılık bölümü 'bootstrap' veya 'server' olmalıdır.")
+                .replace(" must be BEFORE, AFTER, or OMIT.", " BEFORE, AFTER veya OMIT olmalıdır.")
+                .replace(" must be true or false.", " true veya false olmalıdır.");
                 .replace("The JAR or its plugin.yml file could not be read.", "JAR dosyası veya plugin.yml okunamadı.")
                 .replace("plugin.yml must contain a YAML mapping at its root.", "plugin.yml dosyasının en üst seviyesi YAML eşlemesi olmalıdır.")
                 .replace("plugin.yml contains invalid or unsupported YAML.", "plugin.yml geçersiz veya desteklenmeyen YAML içeriyor.")

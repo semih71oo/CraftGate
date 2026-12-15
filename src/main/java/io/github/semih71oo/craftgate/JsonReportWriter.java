@@ -40,7 +40,7 @@ final class JsonReportWriter {
         check(json, "jar_archive", report.jar().readable(), "CRITICAL", report.jar().message(),
                 "Provide a readable, non-empty JAR archive.", true);
         String metadataFile = report.pluginYml().metadataFile() == null
-                ? "plugin.yml or paper-plugin.yml" : report.pluginYml().metadataFile();
+                ? "plugin.yml" : report.pluginYml().metadataFile();
         String metadataCheckId = "paper-plugin.yml".equals(metadataFile)
                 ? "paper_plugin_yml" : "plugin_yml";
         check(json, metadataCheckId, report.pluginYml().valid(), "CRITICAL",
