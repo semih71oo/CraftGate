@@ -255,6 +255,13 @@ public final class SuspiciousApiScanner {
         }
     }
 
+    private static String requireNonEmptyUtf8(String[] utf8, int index) throws IOException {
+        if (index <= 0 || index >= utf8.length || utf8[index] == null || utf8[index].isEmpty()) {
+            throw new IOException("Invalid empty constant-pool text reference.");
+        }
+        return utf8[index];
+    }
+
     private record MethodReference(String owner, String name) { }
     private record ParsedClass(Set<String> classNames, Set<MethodReference> methodReferences) { }
 
@@ -267,7 +274,7 @@ public final class SuspiciousApiScanner {
                 throw new IOException("Invalid class-file magic.");
             }
             input.readUnsignedShort();
-            input.readUnsignedShort();
+            int majorVersion = input.readUnsignedShort();
             int count = input.readUnsignedShort();
             if (count < 1 || count > bytes.length) {
                 throw new IOException("Invalid constant pool size.");
@@ -283,6 +290,11 @@ public final class SuspiciousApiScanner {
             for (int index = 1; index < count; index++) {
                 int tag = input.readUnsignedByte();
                 tags[index] = tag;
+                if ((tag == 17 && majorVersion < 55)
+                        || (tag == 18 && majorVersion < 51)
+                        || ((tag == 19 || tag == 20) && majorVersion < 53)) {
+                    throw new IOException("Constant-pool tag is not valid for this class-file version.");
+                }
                 switch (tag) {
                     case 1 -> utf8[index] = input.readUTF();
                     case 3, 4 -> input.skipNBytes(4);
@@ -313,10 +325,12 @@ public final class SuspiciousApiScanner {
                 if (tags[index] == 7) {
                     int nameIndex = classNameIndexes[index];
                     requireTag(tags, nameIndex, 1);
-                    classNames.add(utf8[nameIndex]);
+                    classNames.add(requireNonEmptyUtf8(utf8, nameIndex));
                 } else if (tags[index] == 12) {
                     requireTag(tags, nameAndTypeNames[index], 1);
                     requireTag(tags, nameAndTypeDescriptors[index], 1);
+                    requireNonEmptyUtf8(utf8, nameAndTypeNames[index]);
+                    requireNonEmptyUtf8(utf8, nameAndTypeDescriptors[index]);
                 } else if (tags[index] == 9 || tags[index] == 10 || tags[index] == 11) {
                     int ownerIndex = referenceOwners[index];
                     int nameTypeIndex = referenceNameAndTypes[index];
@@ -326,7 +340,8 @@ public final class SuspiciousApiScanner {
                         int ownerNameIndex = classNameIndexes[ownerIndex];
                         int methodNameIndex = nameAndTypeNames[nameTypeIndex];
                         methodReferences.add(new MethodReference(
-                                utf8[ownerNameIndex], utf8[methodNameIndex]));
+                                requireNonEmptyUtf8(utf8, ownerNameIndex),
+                                requireNonEmptyUtf8(utf8, methodNameIndex)));
                     }
                 }
             }
