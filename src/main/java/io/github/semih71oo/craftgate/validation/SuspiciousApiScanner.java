@@ -126,7 +126,11 @@ public final class SuspiciousApiScanner {
         if (classNames.contains("java/lang/ClassLoader")
                 || methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))
                 || methods.contains(new MethodReference(
-                        "java/lang/invoke/MethodHandles$Lookup", "defineClass"))) {
+                        "java/lang/invoke/MethodHandles$Lookup", "defineClass"))
+                || methods.contains(new MethodReference(
+                        "java/lang/invoke/MethodHandles$Lookup", "defineHiddenClass"))
+                || methods.contains(new MethodReference(
+                        "java/lang/invoke/MethodHandles$Lookup", "defineHiddenClassWithClassData"))) {
             add(findings, "DYNAMIC_CLASS_LOADING", "Dynamic class loading", classEntry,
                     "ClassLoader / defineClass / MethodHandles.Lookup reference",
                     "The class references APIs that can define or load classes dynamically.");
@@ -152,10 +156,12 @@ public final class SuspiciousApiScanner {
                     "java/net networking API reference",
                     "The class references networking APIs; online plugins may use these legitimately.");
         }
-        if (classNames.contains("java/lang/System")
-                && methods.contains(new MethodReference("java/lang/System", "loadLibrary"))) {
+        if (methods.contains(new MethodReference("java/lang/System", "load"))
+                || methods.contains(new MethodReference("java/lang/System", "loadLibrary"))
+                || methods.contains(new MethodReference("java/lang/Runtime", "load"))
+                || methods.contains(new MethodReference("java/lang/Runtime", "loadLibrary"))) {
             add(findings, "NATIVE_LIBRARY_LOADING", "Native library loading", classEntry,
-                    "java/lang/System + loadLibrary",
+                    "System.load / System.loadLibrary / Runtime.load / Runtime.loadLibrary",
                     "The class references native library loading, which requires additional trust review.");
         }
     }
