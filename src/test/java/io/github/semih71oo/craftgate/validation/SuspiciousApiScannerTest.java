@@ -138,6 +138,24 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void reportsInconclusiveForInvalidMethodHandleReference() throws IOException {
+        Path jar = createJar(classWithInvalidMethodHandleReference());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
+    void reportsInconclusiveForInvalidMethodTypeDescriptorReference() throws IOException {
+        Path jar = createJar(classWithInvalidMethodTypeReference());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
     void reportsInconclusiveForInvalidMethodReferenceOwner() throws IOException {
         Path jar = createJar(classWithInvalidMethodReference());
 
@@ -472,6 +490,33 @@ class SuspiciousApiScannerTest {
             output.writeShort(2);
             output.writeByte(10);
             output.writeShort(9);
+            output.writeShort(9);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithInvalidMethodHandleReference() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(2);
+            output.writeByte(15);
+            output.writeByte(5);
+            output.writeShort(9);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithInvalidMethodTypeReference() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(2);
+            output.writeByte(16);
             output.writeShort(9);
         }
         return bytes.toByteArray();
