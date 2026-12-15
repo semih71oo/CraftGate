@@ -126,7 +126,7 @@ class PaperPluginCompatibilityTest {
                 for (Path file : files.filter(Files::isRegularFile)
                         .filter(candidate -> candidate.toString().endsWith(".class"))
                         .sorted(Comparator.naturalOrder()).toList()) {
-                    String entryName = compiled.relativize(file).toString().replace('\\\\', '/');
+                    String entryName = compiled.relativize(file).toString().replace(java.io.File.separatorChar, '/');
                     output.putNextEntry(new JarEntry(entryName));
                     Files.copy(file, output);
                     output.closeEntry();
