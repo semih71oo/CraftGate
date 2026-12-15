@@ -33,12 +33,12 @@ class JsonReportWriterTest {
 
         String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
 
-        assertTrue(json.contains("Test \\\"Plugin\\\""));
-        assertTrue(json.contains("1.0\\\\release"));
-        assertTrue(json.contains("readable.\\nNext line."));
-        assertTrue(json.contains("Class\\tfound."));
-        assertTrue(json.contains("\"severity\": \"INFO\""));
-        assertTrue(json.contains("\"remediation\":"));
+        assertTrue(json.contains("\"securityReviewStatus\": \"SUSPICIOUS\""));
+        assertTrue(json.contains("\"id\": \"suspicious_api_references\""));
+        assertTrue(json.contains("\"status\": \"REVIEW\""));
+        assertTrue(json.contains("\"ruleId\": \"NETWORK_ACCESS\""));
+        assertTrue(json.contains("\"classEntry\": \"example/Main.class\""));
+        assertTrue(json.contains("\"securityScan\": {"));
         assertTrue(json.contains("\"paper_api_version_metadata\""));
         assertTrue(json.contains("\"severitySummary\": {"));
         assertTrue(json.contains("\"critical\": 0"));
