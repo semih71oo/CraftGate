@@ -19,6 +19,8 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
 - Reviews archive entry names for suspicious resource-name indicators and executable, script, or nested-archive file extensions.
 
+CraftGate currently supports the root-level `plugin.yml` descriptor. The Paper-specific `paper-plugin.yml` descriptor is not supported yet.
+
 The suspicious-API review is heuristic triage, not malware detection. Sensitive APIs and file names can appear in legitimate plugins, so findings require manual review and are not proof of malicious behavior. CraftGate does not load or execute scanned classes. The scan has defensive limits on archive entries, class count, class-file size, total class bytes, and finding count; if a limit or parsing problem prevents a complete scan, the result is reported as inconclusive rather than clean.
 
 API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
@@ -29,7 +31,7 @@ CraftGate labels findings with three severity levels:
 
 - `CRITICAL`: a core validation requirement failed, such as an unreadable JAR, invalid required metadata, or a missing declared main class.
 - `WARNING`: a Java bytecode or selected target-Java compatibility check needs attention. These findings describe compatibility evidence, not a confirmed security vulnerability.
-- `INFO`: a check passed or CraftGate has a non-blocking note, such as omitted optional Paper `api-version` metadata.
+- `INFO`: a check passed or CraftGate has a non-blocking note, such as omitted optional Paper `api-version` metadata or a low-confidence static API reference. High-severity scanner indicators are reported separately for manual review.
 
 JSON check entries include `severity` and a practical `remediation` suggestion. Severity is a prioritization aid; it is not a security score or proof that a plugin is safe or unsafe.
 
@@ -52,7 +54,7 @@ The distribution ZIP is created in \`build/distributions/\`.
 Extract the distribution ZIP. On Windows, use \`craftgate.bat\`:
 
 \`\`\`bat
-craftgate-0.1.0-SNAPSHOT\\bin\\craftgate.bat
+craftgate-0.1.0-SNAPSHOT`bin`craftgate.bat
 \`\`\`
 
 On Linux or macOS, use the \`craftgate\` launcher in the \`bin\` directory.
