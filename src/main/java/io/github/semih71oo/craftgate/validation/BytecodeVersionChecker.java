@@ -33,13 +33,30 @@ public final class BytecodeVersionChecker {
             return BytecodeVersionResult.skipped(
                     "The JAR file path is missing or is not a regular file. Select an existing plugin .jar file.");
         }
+        if (mainClass == null || !mainClass.found() || mainClass.classEntry() == null) {
+            return BytecodeVersionResult.skipped(
+                    "A valid declared main class is required for this check. Fix the plugin.yml main-class finding first.");
+        }
+        try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
+            return check(jarFile, mainClass, targetJavaVersion);
+        } catch (IOException | SecurityException exception) {
+            return BytecodeVersionResult.skipped(
+                    "Class-file bytecode could not be read from the plugin JAR. Verify that the archive is complete and readable.");
+        }
+    }
 
+    static BytecodeVersionResult check(
+            JarFile jarFile, MainClassResult mainClass, Integer targetJavaVersion) {
+        if (targetJavaVersion != null && (targetJavaVersion < 8 || targetJavaVersion > 99)) {
+            return BytecodeVersionResult.skipped(
+                    "Target Java version must be between 8 and 99. Choose the Java version used by the server you are targeting.");
+        }
         if (mainClass == null || !mainClass.found() || mainClass.classEntry() == null) {
             return BytecodeVersionResult.skipped(
                     "A valid declared main class is required for this check. Fix the plugin.yml main-class finding first.");
         }
 
-        try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
+        try {
             int highestMajor = -1;
             String highestClass = null;
             Enumeration<JarEntry> entries = jarFile.entries();
@@ -60,14 +77,12 @@ public final class BytecodeVersionChecker {
                                 "Invalid or incomplete Java class-file header found in " + name
                                         + ". Rebuild the plugin and check that this JAR entry is a valid compiled .class file.");
                     }
-
                     int major = unsignedShort(header, 6);
                     if (major < 45) {
                         return BytecodeVersionResult.skipped(
                                 "Unsupported class-file version " + major + " found in " + name
                                         + ". Rebuild the plugin with a supported Java compiler.");
                     }
-
                     if (major > highestMajor) {
                         highestMajor = major;
                         highestClass = name;
@@ -94,11 +109,7 @@ public final class BytecodeVersionChecker {
             }
 
             return new BytecodeVersionResult(
-                    true,
-                    highestMajor,
-                    javaVersion,
-                    targetJavaVersion,
-                    compatible,
+                    true, highestMajor, javaVersion, targetJavaVersion, compatible,
                     "The highest root-level class version is " + javaVersion
                             + " (class-file major version " + highestMajor
                             + "), found in " + highestClass + ".",
