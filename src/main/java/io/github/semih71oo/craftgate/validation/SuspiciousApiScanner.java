@@ -48,6 +48,7 @@ public final class SuspiciousApiScanner {
                     continue;
                 }
                 inspectResourceName(entry.getName(), findings);
+                inspectFileType(entry.getName(), findings);
                 if (!entry.getName().endsWith(".class")) {
                     continue;
                 }
@@ -88,13 +89,13 @@ public final class SuspiciousApiScanner {
                     SuspiciousApiScanResult.Status.SUSPICIOUS,
                     scanned,
                     findings,
-                    "Potentially sensitive API references were found and need manual review.");
+                    "Potentially sensitive API or archive-content indicators were found and need manual review.");
         }
         return new SuspiciousApiScanResult(
                 SuspiciousApiScanResult.Status.CLEAN,
                 scanned,
                 List.of(),
-                "No references from the current indicator set were found. This is not proof of safety.");
+                "No indicators from the current static checks were found. This is not proof of safety.");
     }
 
     private static void inspect(
@@ -163,6 +164,31 @@ public final class SuspiciousApiScanner {
                         "The resource path contains a name commonly associated with unwanted software; verify its purpose.");
                 return;
             }
+        }
+    }
+
+    private static void inspectFileType(
+            String entryName,
+            List<SuspiciousApiScanResult.Finding> findings) {
+        String normalized = entryName.toLowerCase(java.util.Locale.ROOT);
+        int slash = normalized.lastIndexOf('/');
+        int dot = normalized.lastIndexOf('.');
+        if (dot <= slash || dot == normalized.length() - 1) {
+            return;
+        }
+
+        String extension = normalized.substring(dot);
+        String description = switch (extension) {
+            case ".exe", ".dll", ".so", ".dylib" -> "native or platform executable";
+            case ".bat", ".cmd", ".ps1", ".sh", ".vbs" -> "script or command file";
+            case ".jar", ".zip" -> "nested archive";
+            default -> null;
+        };
+        if (description != null) {
+            add(findings, "SUSPICIOUS_FILE_TYPE", "Executable or nested payload",
+                    entryName, extension,
+                    "The archive contains a " + description
+                            + ". This may be legitimate, but its presence should be reviewed.");
         }
     }
 
