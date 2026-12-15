@@ -15,6 +15,7 @@ import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,7 +70,7 @@ class PaperPluginCompatibilityTest {
         assertEquals(Boolean.FALSE, report.bytecodeVersion().compatibleWithTarget());
         assertTrue(report.bytecodeVersion().targetCompatibilityMessage().contains("requires Java 21"));
         assertTrue(report.suspiciousApiScan().findings().isEmpty());
-        assertTrue(!report.valid(), "A Java 21 plugin must not pass a Java 17 target check.");
+        assertFalse(report.valid(), "A Java 21 plugin must not pass a Java 17 target check.");
     }
 
     private Path createPaperPluginJar() throws IOException {
