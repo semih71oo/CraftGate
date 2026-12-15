@@ -114,7 +114,7 @@ class CraftGateTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-            assertEquals(1, run(new String[]{"missing-plugin.jar"}, "1\\n"));
+            assertEquals(1, run(new String[]{"missing-plugin.jar"}, "1\n"));
         } finally {
             System.setOut(originalOut);
         }
@@ -188,7 +188,7 @@ class CraftGateTest {
         Path reportLink = tempDir.resolve("report.json");
         Files.createSymbolicLink(reportLink, missingJar);
 
-        assertEquals(2, run(new String[]{"--json", reportLink.toString(), missingJar.toString()}, "1\\n"));
+        assertEquals(2, run(new String[]{"--json", reportLink.toString(), missingJar.toString()}, "1\n"));
         assertTrue(!Files.exists(missingJar));
     }
 
@@ -199,7 +199,7 @@ class CraftGateTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-            assertEquals(0, run(new String[]{jar.toString()}, "1\\n"));
+            assertEquals(0, run(new String[]{jar.toString()}, "1\n"));
         } finally {
             System.setOut(originalOut);
         }
@@ -216,7 +216,7 @@ class CraftGateTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
             System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-            assertEquals(0, run(new String[]{jar.toString()}, "1\\n"));
+            assertEquals(0, run(new String[]{jar.toString()}, "1\n"));
         } finally {
             System.setOut(originalOut);
         }
