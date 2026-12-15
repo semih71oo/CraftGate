@@ -14,6 +14,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JarValidatorTest {
@@ -44,6 +45,22 @@ class JarValidatorTest {
 
         assertFalse(result.readable());
         assertTrue(result.message().contains("too many entries"));
+    }
+
+    @Test
+    void acceptsArchiveWhenEntryCountExactlyMatchesLimit() throws IOException {
+        Path jarPath = createJarWithEntries("one.txt", "two.txt");
+
+        JarValidationResult result = JarValidator.validate(jarPath, 2);
+
+        assertTrue(result.readable());
+    }
+
+    @Test
+    void rejectsNonPositiveEntryCountLimit() {
+        Path jarPath = temporaryDirectory.resolve("unused.jar");
+
+        assertThrows(IllegalArgumentException.class, () -> JarValidator.validate(jarPath, 0));
     }
 
     @Test
