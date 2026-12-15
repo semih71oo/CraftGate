@@ -67,6 +67,9 @@ public final class BytecodeVersionChecker {
         try {
             int highestMajor = -1;
             String highestClass = null;
+            int previewMajor = -1;
+            String previewClass = null;
+            boolean conflictingPreviewVersions = false;
             for (JarEntry entry : inspection.entries()) {
                 String name = entry.getName();
                 if (entry.isDirectory()
@@ -82,7 +85,21 @@ public final class BytecodeVersionChecker {
                                 "Invalid or incomplete Java class-file header found in " + name
                                         + ". Rebuild the plugin and check that this JAR entry is a valid compiled .class file.");
                     }
+                    int minor = unsignedShort(header, 4);
                     int major = unsignedShort(header, 6);
+                    if (major >= 56 && minor != 0 && minor != 0xFFFF) {
+                        return BytecodeVersionResult.skipped(
+                                "Invalid class-file minor version " + minor + " found in " + name
+                                        + ". For Java 12 and newer, the minor version must be 0 or 65535.");
+                    }
+                    if (major >= 56 && minor == 0xFFFF) {
+                        if (previewMajor == -1) {
+                            previewMajor = major;
+                            previewClass = name;
+                        } else if (previewMajor != major) {
+                            conflictingPreviewVersions = true;
+                        }
+                    }
                     if (major < 45) {
                         return BytecodeVersionResult.skipped(
                                 "Unsupported class-file version " + major + " found in " + name
@@ -103,21 +120,50 @@ public final class BytecodeVersionChecker {
             String javaVersion = toJavaVersion(highestMajor);
             Boolean compatible = null;
             String compatibilityMessage = null;
+            String previewMessage = previewMajor == -1 ? null
+                    : " Preview-feature bytecode was found in " + previewClass
+                            + "; it is tied to " + toJavaVersion(previewMajor)
+                            + " and requires that exact Java release with --enable-preview.";
+
             if (targetJavaVersion != null) {
-                compatible = highestMajor - 44 <= targetJavaVersion;
-                compatibilityMessage = compatible
-                        ? "The plugin bytecode is compatible with the selected Java "
-                                + targetJavaVersion + " target."
-                        : "The plugin bytecode requires Java " + (highestMajor - 44)
-                                + ", but the selected target is Java " + targetJavaVersion
-                                + ". Rebuild the plugin with the target Java version (or an older compatible release).";
+                if (previewMajor != -1) {
+                    compatible = false;
+                    if (conflictingPreviewVersions) {
+                        compatibilityMessage = "The plugin contains preview-feature classes from different Java releases. "
+                                + "A single Java runtime cannot load all of them.";
+                    } else if (targetJavaVersion != previewMajor - 44) {
+                        compatibilityMessage = "Preview-feature bytecode in " + previewClass
+                                + " requires exactly Java " + (previewMajor - 44)
+                                + " with --enable-preview; the selected target is Java "
+                                + targetJavaVersion + ".";
+                    } else if (highestMajor > previewMajor) {
+                        compatibilityMessage = "The plugin contains preview-feature bytecode tied to Java "
+                                + (previewMajor - 44) + " and other classes requiring Java "
+                                + (highestMajor - 44)
+                                + ". These class versions cannot be loaded together by one Java runtime.";
+                    } else {
+                        compatibilityMessage = "The preview-feature class " + previewClass
+                                + " requires Java " + targetJavaVersion
+                                + " with --enable-preview. CraftGate cannot verify the server's JVM flags, "
+                                + "so it does not mark this target as compatible by default.";
+                    }
+                } else {
+                    compatible = highestMajor - 44 <= targetJavaVersion;
+                    compatibilityMessage = compatible
+                            ? "The plugin bytecode is compatible with the selected Java "
+                                    + targetJavaVersion + " target."
+                            : "The plugin bytecode requires Java " + (highestMajor - 44)
+                                    + ", but the selected target is Java " + targetJavaVersion
+                                    + ". Rebuild the plugin with the target Java version (or an older compatible release).";
+                }
             }
 
             return new BytecodeVersionResult(
                     true, highestMajor, javaVersion, targetJavaVersion, compatible,
                     "The highest root-level class version is " + javaVersion
                             + " (class-file major version " + highestMajor
-                            + "), found in " + highestClass + ".",
+                            + "), found in " + highestClass + "."
+                            + (previewMessage == null ? "" : previewMessage),
                     compatibilityMessage);
         } catch (IOException | SecurityException exception) {
             return BytecodeVersionResult.skipped(

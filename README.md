@@ -15,6 +15,7 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Reads Java class-file headers and reports the highest bytecode version among root-level classes.
 - Excludes `META-INF/versions/` entries when determining the base bytecode version of multi-release JARs.
 - Optionally compares the detected bytecode requirement with a selected server Java version.
+- Detects Java preview-feature class files and reports their exact Java-release and `--enable-preview` requirement; it does not assume the server has preview flags enabled.
 
 - Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
 - Reviews archive entry names for suspicious resource-name indicators and executable, script, or nested-archive file extensions.
@@ -23,7 +24,7 @@ CraftGate currently supports the root-level `plugin.yml` descriptor. The Paper-s
 
 The suspicious-API review is heuristic triage, not malware detection. Sensitive APIs and file names can appear in legitimate plugins, so findings require manual review and are not proof of malicious behavior. CraftGate does not load or execute scanned classes. The scan has defensive limits on archive entries, class count, class-file size, total class bytes, and finding count; if a limit or parsing problem prevents a complete scan, the result is reported as inconclusive rather than clean.
 
-API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
+API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in this JAR; they do not confirm that other dependency plugins are installed. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. Preview-feature class files require the exact Java release that produced them and JVM preview features enabled; CraftGate treats a selected target as incompatible unless those runtime settings can be independently verified. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
 ## Finding severity
 

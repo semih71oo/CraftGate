@@ -93,6 +93,78 @@ class BytecodeVersionCheckerTest {
         assertTrue(result.targetCompatibilityMessage().contains("requires Java 22"));
     }
 
+
+    @Test
+    void detectsPreviewBytecodeAndRequiresPreviewRuntimeFlag() throws IOException {
+        Path jar = temporaryDirectory.resolve("java-21-preview.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(output, "com/example/Main.class", classHeader(65, 0xFFFF));
+        }
+
+        BytecodeVersionResult result = BytecodeVersionChecker.check(jar, validMainClass(), 21);
+
+        assertTrue(result.readable());
+        assertEquals(Boolean.FALSE, result.compatibleWithTarget());
+        assertTrue(result.message().contains("Java 21"));
+        assertTrue(result.targetCompatibilityMessage().contains("--enable-preview"));
+    }
+
+    @Test
+    void rejectsPreviewBytecodeWhenTargetIsDifferentJavaRelease() throws IOException {
+        Path jar = temporaryDirectory.resolve("java-21-preview-target-22.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(output, "com/example/Main.class", classHeader(65, 0xFFFF));
+        }
+
+        BytecodeVersionResult result = BytecodeVersionChecker.check(jar, validMainClass(), 22);
+
+        assertTrue(result.readable());
+        assertEquals(Boolean.FALSE, result.compatibleWithTarget());
+        assertTrue(result.targetCompatibilityMessage().contains("requires exactly Java 21"));
+    }
+
+    @Test
+    void reportsPreviewRequirementEvenWhenNoTargetWasSelected() throws IOException {
+        Path jar = temporaryDirectory.resolve("java-21-preview-no-target.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(output, "com/example/Main.class", classHeader(65, 0xFFFF));
+        }
+
+        BytecodeVersionResult result = BytecodeVersionChecker.check(jar, validMainClass());
+
+        assertTrue(result.readable());
+        assertEquals(null, result.compatibleWithTarget());
+        assertTrue(result.message().contains("--enable-preview"));
+    }
+
+    @Test
+    void rejectsClassFilesWithInvalidMinorVersionForModernJava() throws IOException {
+        Path jar = temporaryDirectory.resolve("invalid-minor-version.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(output, "com/example/Main.class", classHeader(65, 1));
+        }
+
+        BytecodeVersionResult result = BytecodeVersionChecker.check(jar, validMainClass());
+
+        assertFalse(result.readable());
+        assertTrue(result.message().contains("minor version 1"));
+    }
+
+    @Test
+    void rejectsMixedPreviewReleasesInOnePlugin() throws IOException {
+        Path jar = temporaryDirectory.resolve("mixed-preview-releases.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(output, "com/example/Main.class", classHeader(65, 0xFFFF));
+            addEntry(output, "com/example/Other.class", classHeader(66, 0xFFFF));
+        }
+
+        BytecodeVersionResult result = BytecodeVersionChecker.check(jar, validMainClass(), 21);
+
+        assertTrue(result.readable());
+        assertEquals(Boolean.FALSE, result.compatibleWithTarget());
+        assertTrue(result.targetCompatibilityMessage().contains("different Java releases"));
+    }
+
     private MainClassResult validMainClass() {
         return new MainClassResult(true, "com/example/Main.class", "Main class exists.");
     }
@@ -104,9 +176,14 @@ class BytecodeVersionCheckerTest {
     }
 
     private byte[] classHeader(int majorVersion) {
+        return classHeader(majorVersion, 0);
+    }
+
+    private byte[] classHeader(int majorVersion, int minorVersion) {
         return new byte[]{
                 (byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE,
-                0x00, 0x00,
+                (byte) ((minorVersion >>> 8) & 0xFF),
+                (byte) (minorVersion & 0xFF),
                 (byte) ((majorVersion >>> 8) & 0xFF),
                 (byte) (majorVersion & 0xFF)
         };
