@@ -67,10 +67,10 @@ class CompiledPluginIntegrationTest {
         Path jar = temporaryDirectory.resolve("compiled-paper-plugin.jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
-            output.write(("name: CompiledFixture\\n"
-                    + "version: 1.0.0\\n"
-                    + "main: com.example.PluginMain\\n"
-                    + "api-version: '1.21'\\n").getBytes(StandardCharsets.UTF_8));
+            output.write(("name: CompiledFixture\n"
+                    + "version: 1.0.0\n"
+                    + "main: com.example.PluginMain\n"
+                    + "api-version: '1.21'\n").getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
 
             try (var classFiles = Files.walk(classesRoot)) {
