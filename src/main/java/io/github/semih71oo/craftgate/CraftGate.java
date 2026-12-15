@@ -2,6 +2,7 @@ package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginDescriptor;
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 import io.github.semih71oo.craftgate.validation.PluginValidator;
 import io.github.semih71oo.craftgate.validation.PluginYmlResult;
 
@@ -172,7 +173,7 @@ public final class CraftGate {
         System.out.println();
         if (report.valid()) {
             if (report.suspiciousApiScan().status()
-                    == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SUSPICIOUS
+                    == SuspiciousApiScanResult.Status.SUSPICIOUS
                     || report.suspiciousApiScan().status()
                     == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE) {
                 System.out.println(Messages.text(language, "RESULT: BASE CHECKS PASS - Review the security scan findings separately.", "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."));
