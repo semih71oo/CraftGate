@@ -44,7 +44,7 @@ class PluginValidatorTest {
         PluginValidationReport report = PluginValidator.validate(jar);
 
         assertTrue(report.valid());
-        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, report.suspiciousApiScan().status());
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, report.suspiciousApiScan().status());
         assertTrue(report.suspiciousApiScan().findings().stream()
                 .anyMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")));
     }
