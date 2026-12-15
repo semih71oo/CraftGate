@@ -19,6 +19,33 @@ class SuspiciousApiScannerTest {
     Path tempDir;
 
     @Test
+    void acceptsModernConstantPoolTagsOnSupportedClassVersions() throws IOException {
+        Path jar = createJar(classWithModernConstantPool(65));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+    }
+
+    @Test
+    void rejectsModuleConstantPoolTagsOnOldClassVersions() throws IOException {
+        Path jar = createJar(classWithModuleTag(52));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
+    void rejectsEmptyClassNameReferences() throws IOException {
+        Path jar = createJar(classWithEmptyClassName());
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+    }
+
+    @Test
     void detectsSensitiveApiReferencesWithoutLoadingClass() throws IOException {
         Path jar = createJar(classWithConstants(
                 "java/lang/Runtime", "exec", "java/net/URL"));
@@ -235,6 +262,57 @@ class SuspiciousApiScannerTest {
             output.closeEntry();
         }
         return jar;
+    }
+
+    private byte[] classWithModernConstantPool(int majorVersion) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(majorVersion);
+            output.writeShort(5);
+            output.writeByte(17);
+            output.writeShort(0);
+            output.writeShort(0);
+            output.writeByte(18);
+            output.writeShort(0);
+            output.writeShort(0);
+            output.writeByte(19);
+            output.writeShort(0);
+            output.writeByte(20);
+            output.writeShort(0);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithModuleTag(int majorVersion) throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(majorVersion);
+            output.writeShort(2);
+            output.writeByte(1);
+            output.writeUTF("module-info");
+            output.writeByte(19);
+            output.writeShort(1);
+        }
+        return bytes.toByteArray();
+    }
+
+    private byte[] classWithEmptyClassName() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeInt(0xCAFEBABE);
+            output.writeShort(0);
+            output.writeShort(65);
+            output.writeShort(3);
+            output.writeByte(1);
+            output.writeUTF("");
+            output.writeByte(7);
+            output.writeShort(1);
+        }
+        return bytes.toByteArray();
     }
 
     private byte[] classWithMethodReference(String owner, String method) throws IOException {
