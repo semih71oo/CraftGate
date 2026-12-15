@@ -11,12 +11,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -34,10 +36,20 @@ class PaperPluginCompatibilityTest {
     @Test
     void validatesCompiledPaperPluginJarWithRealClassFilesAndMetadata() throws IOException {
         Path jar = createPaperPluginJar();
+        String executionMarker = "craftgate.paper.fixture.loaded";
+        System.clearProperty(executionMarker);
 
         PluginValidationReport report = PluginValidator.validate(jar, 21);
 
+        assertNull(System.getProperty(executionMarker),
+                "Validation must inspect plugin bytecode without initializing or executing plugin classes.");
         assertTrue(report.jar().readable(), report.jar().message());
+        try (JarFile pluginJar = new JarFile(jar.toFile(), false)) {
+            assertNull(pluginJar.getJarEntry("org/bukkit/plugin/java/JavaPlugin.class"),
+                    "The compile-time Paper API stub must not be bundled into the plugin JAR.");
+            assertNotNull(pluginJar.getJarEntry("com/example/MessageFormatter.class"),
+                    "The plugin's helper class should be included in the built JAR.");
+        }
         assertTrue(report.pluginYml().valid(), String.join("; ", report.pluginYml().errors()));
         assertEquals("ExamplePaperPlugin", report.pluginYml().descriptor().name());
         assertEquals("1.4.2", report.pluginYml().descriptor().version());
@@ -95,6 +107,10 @@ class PaperPluginCompatibilityTest {
                 import org.bukkit.plugin.java.JavaPlugin;
 
                 public final class ExamplePlugin extends JavaPlugin {
+                    static {
+                        System.setProperty("craftgate.paper.fixture.loaded", "true");
+                    }
+
                     @Override
                     public void onEnable() {
                         MessageFormatter.format("Paper compatibility fixture");
