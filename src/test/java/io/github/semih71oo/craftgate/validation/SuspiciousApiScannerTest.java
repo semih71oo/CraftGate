@@ -256,6 +256,21 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void doesNotFlagBackupFilesOrNamesThatOnlyContainIndicatorWords() throws IOException {
+        Path jar = createJarWithResources(
+                "scripts/maintenance.ps1.txt",
+                "bundled/dependency.jar.backup",
+                "assets/backdoorish.png",
+                "assets/dropper-block-texture.png");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertTrue(result.findings().stream()
+                .noneMatch(f -> f.ruleId().equals("SUSPICIOUS_FILE_TYPE")
+                        || f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")));
+    }
+
+    @Test
     void stopsWhenArchiveEntryLimitIsExceeded() throws IOException {
         Path jar = createJarWithEntries("one.txt", "two.txt", "three.txt");
         SuspiciousApiScanner.ScanLimits limits =
