@@ -128,9 +128,14 @@ public final class SuspiciousApiScanner {
         }
         if (constants.contains("java/net/Socket")
                 || constants.contains("java/net/ServerSocket")
+                || constants.contains("java/net/DatagramSocket")
+                || constants.contains("java/net/MulticastSocket")
                 || constants.contains("java/net/HttpURLConnection")
                 || constants.contains("java/net/URLConnection")
-                || constants.contains("java/net/URL")) {
+                || constants.contains("java/net/URL")
+                || constants.contains("java/net/http/HttpClient")
+                || constants.contains("java/net/http/HttpRequest")
+                || constants.contains("java/net/http/WebSocket")) {
             add(findings, "NETWORK_ACCESS", "Network access", classEntry,
                     "java/net networking API reference",
                     "The class references networking APIs; online plugins may use these legitimately.");
