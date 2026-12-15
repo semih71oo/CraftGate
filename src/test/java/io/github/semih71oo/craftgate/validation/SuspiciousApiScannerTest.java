@@ -50,6 +50,40 @@ class SuspiciousApiScannerTest {
         assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
     }
 
+    @Test
+    void detectsSuspiciousResourceNamesWithoutExecutingOrOpeningThem() throws IOException {
+        Path jar = createJarWithResource("assets/credential-stealer.dat");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")
+                        && f.classEntry().equals("assets/credential-stealer.dat")));
+    }
+
+    @Test
+    void doesNotFlagOrdinaryResourceNamesContainingUnrelatedWords() throws IOException {
+        Path jar = createJarWithResource("assets/miner-textures.png");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+    }
+
+    private Path createJarWithResource(String resourceName) throws IOException {
+        Path jar = tempDir.resolve("resource-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("assets/plugin-config.yml"));
+            output.write("enabled: true".getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+            output.putNextEntry(new JarEntry(resourceName));
+            output.write(new byte[]{1, 2, 3});
+            output.closeEntry();
+        }
+        return jar;
+    }
+
     private Path createJar(byte[] classBytes) throws IOException {
         Path jar = tempDir.resolve("sample-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
