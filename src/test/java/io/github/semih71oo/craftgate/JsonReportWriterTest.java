@@ -145,7 +145,8 @@ class JsonReportWriterTest {
         assertTrue(json.contains("\"securityReviewStatus\": \"SUSPICIOUS\""));
         assertTrue(json.contains("\"id\": \"suspicious_api_references\""));
         assertTrue(json.contains("\"status\": \"REVIEW\""));
-        assertTrue(json.contains("\"ruleId\": \"NETWORK_ACCESS\""));
+        assertTrue(json.contains("\"ruleId\": \"PROCESS_EXECUTION\""));
+        assertTrue(json.contains("\"severity\": \"HIGH\""));
         assertTrue(json.contains("\"classEntry\": \"example/Main.class\""));
         assertTrue(json.contains("\"securityScan\": {"));
         assertTrue(json.contains("not proof of safety"));
