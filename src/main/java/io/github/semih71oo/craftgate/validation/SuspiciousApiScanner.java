@@ -124,8 +124,9 @@ public final class SuspiciousApiScanner {
                     "The class references an API capable of starting an external process.");
         }
         if (classNames.contains("java/lang/ClassLoader")
-                || methods.stream().anyMatch(method -> method.name().equals("defineClass"))
-                || classNames.contains("java/lang/invoke/MethodHandles$Lookup")) {
+                || methods.contains(new MethodReference("java/lang/ClassLoader", "defineClass"))
+                || methods.contains(new MethodReference(
+                        "java/lang/invoke/MethodHandles$Lookup", "defineClass"))) {
             add(findings, "DYNAMIC_CLASS_LOADING", "Dynamic class loading", classEntry,
                     "ClassLoader / defineClass / MethodHandles.Lookup reference",
                     "The class references APIs that can define or load classes dynamically.");
@@ -242,6 +243,12 @@ public final class SuspiciousApiScanner {
         return output.toByteArray();
     }
 
+    private static void requireTag(int[] tags, int index, int expectedTag) throws IOException {
+        if (index <= 0 || index >= tags.length || tags[index] != expectedTag) {
+            throw new IOException("Invalid constant-pool reference.");
+        }
+    }
+
     private record MethodReference(String owner, String name) { }
     private record ParsedClass(Set<String> classNames, Set<MethodReference> methodReferences) { }
 
@@ -264,9 +271,12 @@ public final class SuspiciousApiScanner {
             int[] referenceOwners = new int[count];
             int[] referenceNameAndTypes = new int[count];
             int[] nameAndTypeNames = new int[count];
+            int[] nameAndTypeDescriptors = new int[count];
+            int[] tags = new int[count];
 
             for (int index = 1; index < count; index++) {
                 int tag = input.readUnsignedByte();
+                tags[index] = tag;
                 switch (tag) {
                     case 1 -> utf8[index] = input.readUTF();
                     case 3, 4 -> input.skipNBytes(4);
@@ -282,7 +292,7 @@ public final class SuspiciousApiScanner {
                     }
                     case 12 -> {
                         nameAndTypeNames[index] = input.readUnsignedShort();
-                        input.readUnsignedShort();
+                        nameAndTypeDescriptors[index] = input.readUnsignedShort();
                     }
                     case 17, 18 -> input.skipNBytes(4);
                     case 15 -> input.skipNBytes(3);
@@ -291,20 +301,21 @@ public final class SuspiciousApiScanner {
             }
 
             for (int index = 1; index < count; index++) {
-                int nameIndex = classNameIndexes[index];
-                if (nameIndex > 0 && nameIndex < count && utf8[nameIndex] != null) {
+                if (tags[index] == 7) {
+                    int nameIndex = classNameIndexes[index];
+                    requireTag(tags, nameIndex, 1);
                     classNames.add(utf8[nameIndex]);
-                }
-
-                int ownerIndex = referenceOwners[index];
-                int nameTypeIndex = referenceNameAndTypes[index];
-                if (ownerIndex > 0 && ownerIndex < count
-                        && nameTypeIndex > 0 && nameTypeIndex < count) {
-                    int ownerNameIndex = classNameIndexes[ownerIndex];
-                    int methodNameIndex = nameAndTypeNames[nameTypeIndex];
-                    if (ownerNameIndex > 0 && ownerNameIndex < count
-                            && methodNameIndex > 0 && methodNameIndex < count
-                            && utf8[ownerNameIndex] != null && utf8[methodNameIndex] != null) {
+                } else if (tags[index] == 12) {
+                    requireTag(tags, nameAndTypeNames[index], 1);
+                    requireTag(tags, nameAndTypeDescriptors[index], 1);
+                } else if (tags[index] == 9 || tags[index] == 10 || tags[index] == 11) {
+                    int ownerIndex = referenceOwners[index];
+                    int nameTypeIndex = referenceNameAndTypes[index];
+                    requireTag(tags, ownerIndex, 7);
+                    requireTag(tags, nameTypeIndex, 12);
+                    if (tags[index] == 10 || tags[index] == 11) {
+                        int ownerNameIndex = classNameIndexes[ownerIndex];
+                        int methodNameIndex = nameAndTypeNames[nameTypeIndex];
                         methodReferences.add(new MethodReference(
                                 utf8[ownerNameIndex], utf8[methodNameIndex]));
                     }
