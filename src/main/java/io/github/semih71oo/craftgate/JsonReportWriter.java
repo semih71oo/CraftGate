@@ -3,6 +3,7 @@ package io.github.semih71oo.craftgate;
 import io.github.semih71oo.craftgate.validation.PluginDescriptor;
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
 import io.github.semih71oo.craftgate.validation.SeveritySummary;
+import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,7 @@ final class JsonReportWriter {
         field(json, "tool", quote("CraftGate"), true, 1);
         field(json, "file", quote(jar.toAbsolutePath().normalize().toString()), true, 1);
         field(json, "result", quote(report.valid() ? "PASS" : "FAIL"), true, 1);
+        field(json, "securityReviewStatus", quote(report.suspiciousApiScan().status().name()), true, 1);
 
         json.append("  \"checks\": [\n");
         check(json, "jar_archive", report.jar().readable(), "CRITICAL", report.jar().message(),
@@ -41,24 +43,25 @@ final class JsonReportWriter {
         check(json, "main_class", report.mainClass().found(), "CRITICAL", report.mainClass().message(),
                 "Ensure the declared main class exists inside the JAR.", true);
         boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
+        boolean hasSecurityScan = report.suspiciousApiScan().status() != SuspiciousApiScanResult.Status.SKIPPED;
+        boolean missingApiVersion = report.pluginYml().descriptor() != null
+                && report.pluginYml().descriptor().apiVersion() == null;
         check(json, "bytecode", report.bytecodeVersion().readable(), "WARNING",
                 report.bytecodeVersion().message(),
                 "Verify the class files and build output with the intended Java toolchain.",
-                hasTargetCompatibility || report.pluginYml().descriptor() != null
-                        && report.pluginYml().descriptor().apiVersion() == null);
+                hasTargetCompatibility || missingApiVersion || hasSecurityScan);
         if (hasTargetCompatibility) {
             check(json, "target_java_compatibility",
                     Boolean.TRUE.equals(report.bytecodeVersion().compatibleWithTarget()), "WARNING",
                     report.bytecodeVersion().targetCompatibilityMessage(),
                     "Build the plugin for a Java version supported by the target server.",
-                    report.pluginYml().descriptor() != null
-                            && report.pluginYml().descriptor().apiVersion() == null);
+                    missingApiVersion || hasSecurityScan);
         }
         if (report.pluginYml().descriptor() != null
                 && report.pluginYml().descriptor().apiVersion() == null) {
             check(json, "paper_api_version_metadata", true, "INFO",
                     "The optional api-version field is not specified; Paper may treat this as a legacy plugin.",
-                    "Consider declaring a quoted api-version after verifying the Paper API target.", false);
+                    "Consider declaring a quoted api-version after verifying the Paper API target.", hasSecurityScan);
         }
         json.append("  ],\n");
 
@@ -109,6 +112,20 @@ final class JsonReportWriter {
         field(json, "message", quote(message), true, 3);
         field(json, "remediation", quote(remediation), false, 3);
         json.append("    }").append(comma ? "," : "").append("\n");
+    }
+
+    private static void securityReviewCheck(
+            StringBuilder json, SuspiciousApiScanResult scan, boolean comma) {
+        boolean clean = scan.status() == SuspiciousApiScanResult.Status.CLEAN;
+        String status = clean ? "PASS" : scan.status() == SuspiciousApiScanResult.Status.SUSPICIOUS
+                ? "REVIEW" : "INCONCLUSIVE";
+        json.append("    {\\n");
+        field(json, "id", quote("suspicious_api_references"), true, 3);
+        field(json, "status", quote(status), true, 3);
+        field(json, "severity", quote(clean ? "INFO" : "WARNING"), true, 3);
+        field(json, "message", quote(scan.message()), true, 3);
+        field(json, "remediation", quote("Manually review each listed API reference in context; do not treat an API reference alone as proof of malicious behavior."), false, 3);
+        json.append("    }").append(comma ? "," : "").append("\\n");
     }
 
     private static void field(StringBuilder json, String name, String value, boolean comma, int indent) {
