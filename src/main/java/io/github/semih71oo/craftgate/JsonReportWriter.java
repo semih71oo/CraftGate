@@ -39,9 +39,13 @@ final class JsonReportWriter {
         json.append("  \"checks\": [\n");
         check(json, "jar_archive", report.jar().readable(), "CRITICAL", report.jar().message(),
                 "Provide a readable, non-empty JAR archive.", true);
-        check(json, "plugin_yml", report.pluginYml().valid(), "CRITICAL",
+        String metadataFile = report.pluginYml().metadataFile() == null
+                ? "plugin.yml or paper-plugin.yml" : report.pluginYml().metadataFile();
+        String metadataCheckId = "paper-plugin.yml".equals(metadataFile)
+                ? "paper_plugin_yml" : "plugin_yml";
+        check(json, metadataCheckId, report.pluginYml().valid(), "CRITICAL",
                 report.pluginYml().valid() ? "Required metadata is valid."
-                        : "One or more required plugin.yml fields are missing or invalid.",
+                        : "One or more required fields in " + metadataFile + " are missing or invalid.",
                 report.pluginYml().valid()
                         ? "No action is required."
                         : String.join(" ", report.pluginYml().errors()), true);
@@ -81,13 +85,28 @@ final class JsonReportWriter {
             json.append("null,\n");
         } else {
             json.append("{\n");
+            field(json, "metadataFile", quote(descriptor.metadataFile()), true, 2);
             field(json, "name", quote(descriptor.name()), true, 2);
             field(json, "version", quote(descriptor.version()), true, 2);
             field(json, "main", quote(descriptor.main()), true, 2);
             field(json, "apiVersion", nullableString(descriptor.apiVersion()), true, 2);
             field(json, "depend", stringArray(descriptor.depend()), true, 2);
             field(json, "softdepend", stringArray(descriptor.softdepend()), true, 2);
-            field(json, "loadbefore", stringArray(descriptor.loadbefore()), false, 2);
+            field(json, "loadbefore", stringArray(descriptor.loadbefore()), true, 2);
+            field(json, "bootstrapper", nullableString(descriptor.bootstrapper()), true, 2);
+            field(json, "loader", nullableString(descriptor.loader()), true, 2);
+            json.append("    \"paperDependencies\": [\n");
+            for (int i = 0; i < descriptor.paperDependencies().size(); i++) {
+                var dependency = descriptor.paperDependencies().get(i);
+                json.append("      {\n");
+                field(json, "section", quote(dependency.section()), true, 4);
+                field(json, "name", quote(dependency.name()), true, 4);
+                field(json, "load", quote(dependency.load()), true, 4);
+                field(json, "required", Boolean.toString(dependency.required()), true, 4);
+                field(json, "joinClasspath", Boolean.toString(dependency.joinClasspath()), false, 4);
+                json.append("      }").append(i + 1 < descriptor.paperDependencies().size() ? "," : "").append("\n");
+            }
+            json.append("    ]\n");
             json.append("  },\n");
         }
 
