@@ -300,7 +300,7 @@ class SuspiciousApiScannerTest {
             output.writeInt(0xCAFEBABE);
             output.writeShort(0);
             output.writeShort(majorVersion);
-            output.writeShort(2);
+            output.writeShort(3);
             output.writeByte(1);
             output.writeUTF("module-info");
             output.writeByte(19);
