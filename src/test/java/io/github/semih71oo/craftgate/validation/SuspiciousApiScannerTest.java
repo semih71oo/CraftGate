@@ -218,10 +218,11 @@ class SuspiciousApiScannerTest {
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
 
-        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
         assertTrue(result.findings().stream()
                 .anyMatch(f -> f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")
-                        && f.classEntry().equals("assets/credential-stealer.dat")));
+                        && f.classEntry().equals("assets/credential-stealer.dat")
+                        && f.severity() == SuspiciousApiScanResult.Severity.MEDIUM));
     }
 
     @Test
@@ -267,9 +268,10 @@ class SuspiciousApiScannerTest {
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
 
-        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
         assertEquals(3, result.findings().stream()
-                .filter(f -> f.ruleId().equals("SUSPICIOUS_FILE_TYPE"))
+                .filter(f -> f.ruleId().equals("SUSPICIOUS_FILE_TYPE")
+                        && f.severity() == SuspiciousApiScanResult.Severity.MEDIUM)
                 .count());
     }
 

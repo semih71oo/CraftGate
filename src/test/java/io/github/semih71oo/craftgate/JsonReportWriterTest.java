@@ -121,6 +121,33 @@ class JsonReportWriterTest {
     }
 
     @Test
+    void reportsMediumScannerFindingsConsistentlyInJson() {
+        PluginDescriptor descriptor = new PluginDescriptor(
+                "TestPlugin", "1.0", "example.Main", "1.20",
+                List.of(), List.of(), List.of());
+        var scan = new io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult(
+                io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SUSPICIOUS,
+                0,
+                List.of(new io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Finding(
+                        "SUSPICIOUS_FILE_TYPE", "Executable or nested payload", "payload/installer.exe",
+                        ".exe", "The archive contains an executable file.", 
+                        io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Severity.MEDIUM)),
+                "Medium- or high-severity indicators were found and need manual review.");
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(true, descriptor, List.of()),
+                new MainClassResult(true, "example/Main.class", "Found."),
+                new BytecodeVersionResult(true, 65, "21", null, null, "Readable.", null),
+                scan);
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("\\"status\\": \\"SUSPICIOUS\\""));
+        assertTrue(json.contains("\\"severity\\": \\"MEDIUM\\""));
+        assertTrue(json.contains("\\"ruleId\\": \\"SUSPICIOUS_FILE_TYPE\\""));
+    }
+
+    @Test
     void includesSuspiciousApiFindingsInSecurityReviewJson() {
         PluginDescriptor descriptor = new PluginDescriptor(
                 "TestPlugin", "1.0", "example.Main", "1.20",
