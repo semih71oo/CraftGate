@@ -99,6 +99,21 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void stopsWithInconclusiveStatusWhenFindingLimitIsExceeded() throws IOException {
+        String[] resourceNames = new String[1_001];
+        for (int i = 0; i < resourceNames.length; i++) {
+            resourceNames[i] = "assets/backdoor-" + i + ".dat";
+        }
+        Path jar = createJarWithResources(resourceNames);
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertEquals(1_000, result.findings().size());
+        assertTrue(result.message().contains("finding-count safety limit"));
+    }
+
+    @Test
     void doesNotFlagOrdinaryPluginResourcesByFileType() throws IOException {
         Path jar = createJarWithResources(
                 "assets/config.yml",
