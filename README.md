@@ -46,7 +46,7 @@ The Gradle Wrapper downloads and uses the pinned Gradle 8.14 distribution, so a 
 On Windows, run:
 
 ```bat
-gradlew.bat clean test distZip
+.\\gradlew.bat clean test distZip
 ```
 
 On Linux or macOS, run:
