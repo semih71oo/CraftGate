@@ -79,7 +79,14 @@ jobs:
             -C build/paper-api-fixture/classes . \
             -C build/paper-api-fixture/resources .
 
-          build/install/CraftGate/bin/craftgate \
+          CRAFTGATE_LAUNCHER="$(find build/install -type f -path '*/bin/*' -perm -u+x -print -quit)"
+          if [ -z "$CRAFTGATE_LAUNCHER" ]; then
+            echo "CraftGate launcher was not found in the installed distribution."
+            find build/install -maxdepth 4 -type f -print
+            exit 1
+          fi
+
+          "$CRAFTGATE_LAUNCHER" \
             --target-java 25 \
             build/paper-api-fixture.jar
 
