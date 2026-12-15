@@ -14,6 +14,24 @@ final class ArgParser {
             boolean invalid,
             String errorEnglish,
             String errorTurkish) {
+
+        static Result help() {
+            return new Result(null, null, null, false, true, false, null, null);
+        }
+
+        static Result invalid() {
+            return new Result(null, null, null, false, true, true, null, null);
+        }
+
+        static Result error(String english, String turkish) {
+            return Result.error(english, turkish);
+        }
+
+        static Result of(Integer targetJavaVersion, String jarArgument, String jsonArgument,
+                         boolean interactiveJava) {
+            return new Result(targetJavaVersion, jarArgument, jsonArgument,
+                    interactiveJava, false, false, null, null);
+        }
     }
 
     private ArgParser() {
@@ -22,10 +40,10 @@ final class ArgParser {
     static Result parse(String[] args) {
         if (args.length == 1 && ("--help".equals(args[0]) || "-h".equals(args[0])
                 || "--yardim".equals(args[0]))) {
-            return new Result(null, null, null, false, true, false, null, null);
+            return Result.help();
         }
         if (args.length == 0) {
-            return new Result(null, null, null, false, true, true, null, null);
+            return Result.invalid();
         }
 
         Integer targetJavaVersion = null;
@@ -59,12 +77,11 @@ final class ArgParser {
             } else if (!argument.startsWith("-") && jarArgument == null) {
                 jarArgument = argument;
             } else {
-                return new Result(null, null, null, false, true, true, null, null);
+                return Result.invalid();
             }
         }
 
-        return new Result(targetJavaVersion, jarArgument, jsonArgument,
-                interactiveJava, false, false, null, null);
+        return Result.of(targetJavaVersion, jarArgument, jsonArgument, interactiveJava);
     }
 
     private static Result error(String english, String turkish) {
