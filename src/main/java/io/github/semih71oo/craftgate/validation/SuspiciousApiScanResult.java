@@ -20,7 +20,17 @@ public record SuspiciousApiScanResult(
         CLEAN, SUSPICIOUS, INCONCLUSIVE, SKIPPED
     }
 
-    public record Finding(String ruleId, String category, String classEntry, String evidence, String explanation) {
+    public enum Severity {
+        HIGH, INFO
+    }
+
+    public record Finding(
+            String ruleId,
+            String category,
+            String classEntry,
+            String evidence,
+            String explanation,
+            Severity severity) {
     }
 
     public static SuspiciousApiScanResult skipped(String message) {
