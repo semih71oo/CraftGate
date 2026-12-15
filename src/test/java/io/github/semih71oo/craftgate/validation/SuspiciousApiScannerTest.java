@@ -163,15 +163,55 @@ class SuspiciousApiScannerTest {
     }
 
     private byte[] classWithConstants(String... constants) throws IOException {
+        java.util.List<String> utf8Values = new java.util.ArrayList<>(java.util.List.of(constants));
+        boolean hasExec = java.util.Arrays.asList(constants).contains("exec");
+        if (hasExec && !utf8Values.contains("java/lang/Runtime")) {
+            utf8Values.add("java/lang/Runtime");
+        }
+        if (hasExec && !utf8Values.contains("exec")) {
+            utf8Values.add("exec");
+        }
+        if (hasExec) {
+            utf8Values.add("()V");
+        }
+
+        java.util.Map<String, Integer> utf8Indexes = new java.util.HashMap<>();
+        int nextIndex = 1;
+        for (String value : utf8Values) {
+            utf8Indexes.putIfAbsent(value, nextIndex++);
+        }
+        java.util.List<String> classNames = utf8Values.stream()
+                .filter(value -> value.contains("/"))
+                .distinct()
+                .toList();
+        int classCount = classNames.size();
+        int nameAndTypeIndex = hasExec ? nextIndex + classCount : 0;
+        int methodRefIndex = hasExec ? nameAndTypeIndex + 1 : 0;
+        int poolCount = nextIndex + classCount + (hasExec ? 2 : 0);
+
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
             output.writeInt(0xCAFEBABE);
             output.writeShort(0);
             output.writeShort(65);
-            output.writeShort(constants.length + 1);
-            for (String constant : constants) {
+            output.writeShort(poolCount);
+            for (String value : utf8Values) {
                 output.writeByte(1);
-                output.writeUTF(constant);
+                output.writeUTF(value);
+            }
+            java.util.Map<String, Integer> classIndexes = new java.util.HashMap<>();
+            for (String className : classNames) {
+                classIndexes.put(className, nextIndex++);
+                output.writeByte(7);
+                output.writeShort(utf8Indexes.get(className));
+            }
+            if (hasExec) {
+                output.writeByte(12);
+                output.writeShort(utf8Indexes.get("exec"));
+                output.writeShort(utf8Indexes.get("()V"));
+                output.writeByte(10);
+                output.writeShort(classIndexes.get("java/lang/Runtime"));
+                output.writeShort(nameAndTypeIndex);
             }
         }
         return bytes.toByteArray();
