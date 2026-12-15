@@ -1,6 +1,9 @@
 package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.PluginDescriptor;
+
+import java.nio.file.Path;
 import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 import io.github.semih71oo.craftgate.validation.SeveritySummary;
 
@@ -230,4 +233,81 @@ final class ConsoleReporter {
             System.err.println(Messages.text(language, english, turkish));
         }
     
+    static void printStart(Language language, Path jarPath, Integer targetJavaVersion) {
+        System.out.println(Messages.text(language, "CraftGate - Paper plugin checker", "CraftGate - Paper eklenti kontrol aracı"));
+        System.out.println(Messages.text(language, "Inspecting file: ", "Kontrol edilen dosya: ")
+                + jarPath.toAbsolutePath().normalize());
+        if (targetJavaVersion != null) {
+            System.out.println(Messages.text(language, "Target server Java version: ", "Hedef sunucu Java sürümü: ")
+                    + targetJavaVersion);
+        }
+        System.out.println();
+    }
+
+    static void printJsonSaved(Language language, Path jsonPath) {
+        System.out.println(Messages.text(language, "JSON report saved: ", "JSON raporu kaydedildi: ") + jsonPath);
+    }
+
+    static void printPluginDescriptor(Language language, PluginDescriptor descriptor) {
+        if (descriptor == null) {
+            return;
+        }
+        System.out.println("  " + Messages.text(language, "Plugin name: ", "Eklenti adı: ") + descriptor.name());
+        System.out.println("  " + Messages.text(language, "Version: ", "Sürüm: ") + descriptor.version());
+        System.out.println("  " + Messages.text(language, "Main class: ", "Ana sınıf: ") + descriptor.main());
+        if (descriptor.apiVersion() != null) {
+            System.out.println("  " + Messages.text(language, "Paper API version: ", "Paper API sürümü: ")
+                    + descriptor.apiVersion());
+        } else {
+            System.out.println("  " + Messages.text(language,
+                    "[INFO] api-version is not specified; Paper may load this as a legacy plugin.",
+                    "[INFO] api-version belirtilmemiş; Paper eklentiyi eski (legacy) biçimde yükleyebilir."));
+        }
+        if (!descriptor.depend().isEmpty()) {
+            System.out.println("  " + Messages.text(language, "Required dependencies: ", "Zorunlu bağımlılıklar: ")
+                    + String.join(", ", descriptor.depend()));
+        }
+        if (!descriptor.softdepend().isEmpty()) {
+            System.out.println("  " + Messages.text(language, "Optional dependencies: ", "İsteğe bağlı bağımlılıklar: ")
+                    + String.join(", ", descriptor.softdepend()));
+        }
+        if (!descriptor.loadbefore().isEmpty()) {
+            System.out.println("  " + Messages.text(language, "Load before: ", "Önce yüklenmesi gerekenler: ")
+                    + String.join(", ", descriptor.loadbefore()));
+        }
+    }
+
+    static int printFinalResult(Language language, PluginValidationReport report) {
+        System.out.println();
+        if (report.valid()) {
+            if (report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SUSPICIOUS
+                    || report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.INCONCLUSIVE) {
+                System.out.println(Messages.text(language,
+                        "RESULT: BASE CHECKS PASS - Review the security scan findings separately.",
+                        "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."));
+            } else {
+                System.out.println(Messages.text(language,
+                        "RESULT: PASS - No issues were found by the current checks.",
+                        "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."));
+            }
+            return 0;
+        }
+        System.out.println(Messages.text(language,
+                "RESULT: FAIL - Review the findings above.",
+                "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."));
+        return 1;
+    }
+
+    static void printLanguageSaved(Language language) {
+        System.out.println(Messages.text(language, "Language preference saved.", "Dil tercihi kaydedildi."));
+    }
+
+    static void printLanguageSaveFailure() {
+        System.err.println("Could not save language preference. / Dil tercihi kaydedilemedi.");
+    }
+
+    static void error(Language language, String english, String turkish) {
+        System.err.println(Messages.text(language, english, turkish));
+    }
+
 }
