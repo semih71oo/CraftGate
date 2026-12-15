@@ -1,7 +1,6 @@
 package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
-import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 import io.github.semih71oo.craftgate.validation.PluginValidator;
 import io.github.semih71oo.craftgate.validation.PluginYmlResult;
 
@@ -52,7 +51,7 @@ public final class CraftGate {
             return parsed.invalid() ? 2 : 0;
         }
         if (parsed.errorEnglish() != null) {
-            ConsoleReporter.ConsoleReporter.error(language, parsed.errorEnglish(), parsed.errorTurkish());
+            ConsoleReporter.error(language, parsed.errorEnglish(), parsed.errorTurkish());
             return 2;
         }
 
