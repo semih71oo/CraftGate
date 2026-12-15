@@ -71,6 +71,47 @@ class SuspiciousApiScannerTest {
         assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
     }
 
+    @Test
+    void flagsExecutableAndNestedArchiveFileTypesCaseInsensitively() throws IOException {
+        Path jar = createJarWithResources(
+                "native/Helper.DLL",
+                "scripts/maintenance.PS1",
+                "bundled/dependency.jar");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertEquals(3, result.findings().stream()
+                .filter(f -> f.ruleId().equals("SUSPICIOUS_FILE_TYPE"))
+                .count());
+    }
+
+    @Test
+    void doesNotFlagOrdinaryPluginResourcesByFileType() throws IOException {
+        Path jar = createJarWithResources(
+                "assets/config.yml",
+                "assets/messages.json",
+                "assets/logo.png",
+                "assets/readme.txt");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertTrue(result.findings().isEmpty());
+    }
+
+    private Path createJarWithResources(String... resourceNames) throws IOException {
+        Path jar = tempDir.resolve("resources-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            for (String resourceName : resourceNames) {
+                output.putNextEntry(new JarEntry(resourceName));
+                output.write(new byte[]{1, 2, 3});
+                output.closeEntry();
+            }
+        }
+        return jar;
+    }
+
     private Path createJarWithResource(String resourceName) throws IOException {
         Path jar = tempDir.resolve("resource-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
