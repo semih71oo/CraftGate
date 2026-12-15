@@ -34,7 +34,7 @@ jobs:
           gradle-version: '8.14'
 
       - name: Run tests and build distribution
-        run: gradle --no-daemon clean test distZip
+        run: ./gradlew --no-daemon clean test distZip
 
       - name: Upload test reports
         if: always()
