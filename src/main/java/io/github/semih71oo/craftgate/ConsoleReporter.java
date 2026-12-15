@@ -11,7 +11,7 @@ final class ConsoleReporter {
     private ConsoleReporter() {
     }
 
-private static void printSuspiciousApiScan(Language language, PluginValidationReport report) {
+static void printSuspiciousApiScan(Language language, PluginValidationReport report) {
         var scan = report.suspiciousApiScan();
         if (scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SKIPPED) {
             return;
@@ -39,7 +39,7 @@ private static void printSuspiciousApiScan(Language language, PluginValidationRe
         }
     }
 
-private static void printSeveritySummary(Language language, PluginValidationReport report) {
+static void printSeveritySummary(Language language, PluginValidationReport report) {
         SeveritySummary summary = SeveritySummary.from(report);
         int critical = summary.critical();
         int warning = summary.warning();
@@ -54,7 +54,7 @@ private static void printSeveritySummary(Language language, PluginValidationRepo
         }
     }
 
-private static void printCheck(Language language, String name, boolean passed, String message) {
+static void printCheck(Language language, String name, boolean passed, String message) {
         String severity;
         if (passed) {
             severity = "INFO";
@@ -68,7 +68,7 @@ private static void printCheck(Language language, String name, boolean passed, S
         System.out.println("[" + severity + "] " + name + ": " + message);
     }
 
-private static void printHelp(Language language) {
+static void printHelp(Language language) {
         System.out.println("==============================================");
         System.out.println("                  CRAFTGATE");
         System.out.println("==============================================");
