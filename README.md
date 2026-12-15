@@ -62,7 +62,7 @@ The distribution ZIP is created in `build/distributions/`.
 Extract the distribution ZIP. On Windows, use `craftgate.bat`:
 
 ```bat
-craftgate-0.1.0-SNAPSHOT`bin`craftgate.bat
+craftgate-0.1.0-SNAPSHOT\bin\craftgate.bat
 ```
 
 On Linux or macOS, use the `craftgate` launcher in the `bin` directory.
