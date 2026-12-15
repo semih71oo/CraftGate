@@ -1,6 +1,5 @@
 package io.github.semih71oo.craftgate.validation;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,7 +41,7 @@ final class ArchiveInspection {
                 entries.add(entry);
             }
             return new ArchiveInspection(entries, new JarValidationResult(true, "The JAR archive can be read."));
-        } catch (IOException | SecurityException exception) {
+        } catch (SecurityException exception) {
             return new ArchiveInspection(entries, JarValidator.unreadableResult());
         }
     }

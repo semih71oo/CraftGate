@@ -45,7 +45,7 @@ public final class JarValidator {
                         "The file is empty. Rebuild or download the plugin JAR, then scan the new file.");
             }
             try (JarFile jarFile = new JarFile(path.toFile(), false)) {
-                return validate(path, ArchiveInspection.inspect(jarFile, maxEntries));
+                return validate(path, jarFile, maxEntries);
             }
         } catch (IOException | SecurityException exception) {
             return unreadableResult();
