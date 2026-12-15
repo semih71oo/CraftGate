@@ -111,6 +111,7 @@ final class JsonReportWriter {
             field(json, "category", quote(finding.category()), true, 4);
             field(json, "classEntry", quote(finding.classEntry()), true, 4);
             field(json, "evidence", quote(finding.evidence()), true, 4);
+            field(json, "severity", quote(finding.severity().name()), true, 4);
             field(json, "explanation", quote(finding.explanation()), false, 4);
             json.append("      }").append(i + 1 < scan.findings().size() ? "," : "").append("\n");
         }
