@@ -1,6 +1,7 @@
 package io.github.semih71oo.craftgate;
 
 import io.github.semih71oo.craftgate.validation.PluginValidationReport;
+import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 import io.github.semih71oo.craftgate.validation.SeveritySummary;
 
 /**
@@ -13,7 +14,7 @@ final class ConsoleReporter {
 
 static void printSuspiciousApiScan(Language language, PluginValidationReport report) {
         var scan = report.suspiciousApiScan();
-        if (scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SKIPPED) {
+        if (scan.status() == SuspiciousApiScanResult.Status.SKIPPED) {
             return;
         }
         String label = Messages.text(language, "Suspicious API scan", "Şüpheli API taraması");
