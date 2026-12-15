@@ -113,11 +113,11 @@ class JsonReportWriterTest {
 
         String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
 
-        assertTrue(json.contains("\\\"securityReviewStatus\\\": \\\"INCONCLUSIVE\\\""));
-        assertTrue(json.contains("\\\"id\\\": \\\"suspicious_api_references\\\""));
-        assertTrue(json.contains("\\\"status\\\": \\\"INCONCLUSIVE\\\""));
-        assertTrue(json.contains("\\\"severity\\\": \\\"WARNING\\\""));
-        assertTrue(json.contains("\\\"result\\\": \\\"PASS\\\""));
+        assertTrue(json.contains("\"securityReviewStatus\": \"INCONCLUSIVE\""));
+        assertTrue(json.contains("\"id\": \"suspicious_api_references\""));
+        assertTrue(json.contains("\"status\": \"INCONCLUSIVE\""));
+        assertTrue(json.contains("\"severity\": \"WARNING\""));
+        assertTrue(json.contains("\"result\": \"PASS\""));
     }
 
     @Test
