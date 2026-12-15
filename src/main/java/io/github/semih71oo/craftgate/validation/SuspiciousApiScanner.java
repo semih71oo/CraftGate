@@ -23,6 +23,7 @@ import java.util.jar.JarFile;
 public final class SuspiciousApiScanner {
 
     private static final int MAX_CLASSES = 10_000;
+    private static final int MAX_ENTRIES = 50_000;
     private static final int MAX_CLASS_BYTES = 2 * 1024 * 1024;
     private static final long MAX_TOTAL_CLASS_BYTES = 64L * 1024 * 1024;
 
@@ -32,13 +33,22 @@ public final class SuspiciousApiScanner {
     public static SuspiciousApiScanResult scan(java.nio.file.Path jarPath) {
         List<SuspiciousApiScanResult.Finding> findings = new ArrayList<>();
         int scanned = 0;
+        int scannedEntries = 0;
         long totalBytes = 0;
 
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();
-                if (entry.isDirectory() || !entry.getName().endsWith(".class")) {
+                if (++scannedEntries > MAX_ENTRIES) {
+                    return inconclusive(scanned, findings,
+                            "The archive-entry safety limit was reached; the scan is incomplete.");
+                }
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                inspectResourceName(entry.getName(), findings);
+                if (!entry.getName().endsWith(".class")) {
                     continue;
                 }
                 if (++scanned > MAX_CLASSES) {
@@ -128,6 +138,32 @@ public final class SuspiciousApiScanner {
             add(findings, "NATIVE_LIBRARY_LOADING", "Native library loading", classEntry,
                     "java/lang/System + loadLibrary",
                     "The class references native library loading, which requires additional trust review.");
+        }
+    }
+
+    private static void inspectResourceName(
+            String entryName,
+            List<SuspiciousApiScanResult.Finding> findings) {
+        String normalized = entryName.toLowerCase(java.util.Locale.ROOT)
+                .replace('\\\\', '/');
+        String tokenized = normalized.replaceAll("[^a-z0-9]+", " ").trim();
+        String[] indicators = {
+                "keylogger",
+                "credential stealer",
+                "password stealer",
+                "credentialstealer",
+                "passwordstealer",
+                "infostealer",
+                "backdoor",
+                "dropper"
+        };
+        for (String indicator : indicators) {
+            if ((" " + tokenized + " ").contains(" " + indicator + " ")) {
+                add(findings, "SUSPICIOUS_RESOURCE_NAME", "Suspicious resource name", entryName,
+                        indicator,
+                        "The resource path contains a name commonly associated with unwanted software; verify its purpose.");
+                return;
+            }
         }
     }
 
