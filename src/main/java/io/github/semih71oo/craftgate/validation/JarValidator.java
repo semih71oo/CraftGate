@@ -3,6 +3,9 @@ package io.github.semih71oo.craftgate.validation;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
@@ -11,6 +14,8 @@ import java.util.jar.JarFile;
  * This class never loads or executes classes from the inspected archive.
  */
 public final class JarValidator {
+
+    private static final int MAX_ENTRIES = 50_000;
 
     private JarValidator() {
     }
@@ -22,6 +27,13 @@ public final class JarValidator {
      * @return the validation result
      */
     public static JarValidationResult validate(Path path) {
+        return validate(path, MAX_ENTRIES);
+    }
+
+    static JarValidationResult validate(Path path, int maxEntries) {
+        if (maxEntries < 1) {
+            throw new IllegalArgumentException("The maximum entry count must be positive.");
+        }
         if (path == null) {
             return new JarValidationResult(false,
                     "No file path was provided. Select the plugin .jar file you want to inspect.");
@@ -41,8 +53,18 @@ public final class JarValidator {
             try (JarFile jarFile = new JarFile(path.toFile())) {
                 // Listing archive metadata does not load or execute plugin classes.
                 var entries = jarFile.entries();
+                Set<String> entryNames = new HashSet<>();
+                int entryCount = 0;
                 while (entries.hasMoreElements()) {
-                    entries.nextElement();
+                    JarEntry entry = entries.nextElement();
+                    if (++entryCount > maxEntries) {
+                        return new JarValidationResult(false,
+                                "The archive contains too many entries to inspect safely. Rebuild the plugin JAR with fewer files.");
+                    }
+                    if (!entryNames.add(entry.getName())) {
+                        return new JarValidationResult(false,
+                                "The archive contains duplicate entry names. Rebuild the plugin JAR without duplicate files.");
+                    }
                 }
             }
 
