@@ -191,4 +191,65 @@ class CraftGateTest {
         assertEquals(2, run(new String[]{"--json", reportLink.toString(), missingJar.toString()}, "1\\n"));
         assertTrue(!Files.exists(missingJar));
     }
+
+    @Test
+    void printsCleanSecurityScanForValidPlugin() throws Exception {
+        Path jar = createValidPluginJar(false);
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+            assertEquals(0, run(new String[]{jar.toString()}, "1\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("Suspicious API scan: CLEAN"));
+        assertTrue(text.contains("RESULT: PASS"));
+    }
+
+    @Test
+    void printsSecurityReviewForSuspiciousPluginWithoutCallingItMalware() throws Exception {
+        Path jar = createValidPluginJar(true);
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+            assertEquals(0, run(new String[]{jar.toString()}, "1\\n"));
+        } finally {
+            System.setOut(originalOut);
+        }
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("REVIEW REQUIRED"));
+        assertTrue(text.contains("SUSPICIOUS_RESOURCE_NAME"));
+        assertTrue(text.contains("not proof of malware"));
+        assertTrue(text.contains("BASE CHECKS PASS"));
+        assertTrue(!text.contains("MALWARE DETECTED"));
+    }
+
+    private Path createValidPluginJar(boolean suspiciousResource) throws Exception {
+        Path jar = tempDir.resolve("valid-plugin-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("plugin.yml"));
+            output.write(("name: ExamplePlugin\\nversion: 1.0.0\\nmain: com.example.Plugin\\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+
+            output.putNextEntry(new JarEntry("com/example/Plugin.class"));
+            output.write(new byte[]{
+                    (byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE,
+                    0, 0, 0, 65, 0, 1
+            });
+            output.closeEntry();
+
+            if (suspiciousResource) {
+                output.putNextEntry(new JarEntry("assets/backdoor.dat"));
+                output.write(new byte[]{1, 2, 3});
+                output.closeEntry();
+            }
+        }
+        return jar;
+    }
 }
