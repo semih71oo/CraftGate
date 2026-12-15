@@ -144,8 +144,7 @@ public final class SuspiciousApiScanner {
     private static void inspectResourceName(
             String entryName,
             List<SuspiciousApiScanResult.Finding> findings) {
-        String normalized = entryName.toLowerCase(java.util.Locale.ROOT)
-                .replace('\\\\', '/');
+        String normalized = entryName.toLowerCase(java.util.Locale.ROOT);
         String tokenized = normalized.replaceAll("[^a-z0-9]+", " ").trim();
         String[] indicators = {
                 "keylogger",
