@@ -16,18 +16,18 @@ private static void printSuspiciousApiScan(Language language, PluginValidationRe
         if (scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.SKIPPED) {
             return;
         }
-        String label = language == Language.TURKISH ? "Şüpheli API taraması" : "Suspicious API scan";
+        String label = Messages.text(language, "Suspicious API scan", "Şüpheli API taraması");
         String status = switch (scan.status()) {
-            case CLEAN -> language == Language.TURKISH ? "CLEAN - yüksek önem seviyeli gösterge bulunmadı" : "CLEAN - no high-severity indicators found";
-            case SUSPICIOUS -> language == Language.TURKISH ? "İNCELEME GEREKLİ - şüpheli API referansları bulundu" : "REVIEW REQUIRED - sensitive API references found";
-            case INCONCLUSIVE -> language == Language.TURKISH ? "TAMAMLANAMADI - tarama kesin sonuca ulaşmadı" : "INCONCLUSIVE - scan could not finish";
+            case CLEAN -> Messages.text(language, "CLEAN - no high-severity indicators found", "CLEAN - yüksek önem seviyeli gösterge bulunmadı");
+            case SUSPICIOUS -> Messages.text(language, "REVIEW REQUIRED - sensitive API references found", "İNCELEME GEREKLİ - şüpheli API referansları bulundu");
+            case INCONCLUSIVE -> Messages.text(language, "INCONCLUSIVE - scan could not finish", "TAMAMLANAMADI - tarama kesin sonuca ulaşmadı");
             case SKIPPED -> "";
         };
         String severity = scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN
                 ? "INFO" : "WARNING";
         System.out.println("[" + severity + "] " + label + ": " + status);
         System.out.println("  " + scan.message());
-        System.out.println("  " + (language == Language.TURKISH ? "İncelenen sınıf sayısı: " : "Classes inspected: ")
+        System.out.println("  " + (Messages.text(language, "Classes inspected: ", "İncelenen sınıf sayısı: "))
                 + scan.scannedClasses());
         for (var finding : scan.findings()) {
             System.out.println("  - [" + finding.severity() + "] [" + finding.ruleId() + "] "
@@ -35,9 +35,7 @@ private static void printSuspiciousApiScan(Language language, PluginValidationRe
             System.out.println("    " + finding.explanation());
         }
         if (!scan.findings().isEmpty()) {
-            System.out.println("  " + (language == Language.TURKISH
-                    ? "Not: Bu göstergeler tek başına zararlı yazılım kanıtı değildir."
-                    : "Note: These indicators alone are not proof of malware."));
+            System.out.println("  " + (Messages.text(language, "Note: These indicators alone are not proof of malware.", "Not: Bu göstergeler tek başına zararlı yazılım kanıtı değildir.")));
         }
     }
 
