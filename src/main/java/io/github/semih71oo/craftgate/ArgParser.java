@@ -77,7 +77,7 @@ final class ArgParser {
             } else if (!argument.startsWith("-") && jarArgument == null) {
                 jarArgument = argument;
             } else {
-                return Result.invalid();
+                return Result.invalidResult();
             }
         }
 
