@@ -24,6 +24,7 @@ public final class SuspiciousApiScanner {
 
     private static final int MAX_CLASSES = 10_000;
     private static final int MAX_ENTRIES = 50_000;
+    private static final int MAX_FINDINGS = 1_000;
     private static final int MAX_CLASS_BYTES = 2 * 1024 * 1024;
     private static final long MAX_TOTAL_CLASS_BYTES = 64L * 1024 * 1024;
 
@@ -49,6 +50,10 @@ public final class SuspiciousApiScanner {
                 }
                 inspectResourceName(entry.getName(), findings);
                 inspectFileType(entry.getName(), findings);
+                if (findings.size() > MAX_FINDINGS) {
+                    return inconclusive(scanned, findings.subList(0, MAX_FINDINGS),
+                            "The finding-count safety limit was reached; the scan is incomplete.");
+                }
                 if (!entry.getName().endsWith(".class")) {
                     continue;
                 }
@@ -79,6 +84,10 @@ public final class SuspiciousApiScanner {
                             "A class file could not be parsed safely: " + entry.getName());
                 }
                 inspect(entry.getName(), constants, findings);
+                if (findings.size() > MAX_FINDINGS) {
+                    return inconclusive(scanned, findings.subList(0, MAX_FINDINGS),
+                            "The finding-count safety limit was reached; the scan is incomplete.");
+                }
             }
         } catch (IOException | SecurityException exception) {
             return inconclusive(scanned, findings, "The archive could not be fully inspected.");
