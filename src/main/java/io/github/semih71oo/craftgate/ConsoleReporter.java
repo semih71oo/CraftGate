@@ -271,6 +271,20 @@ final class ConsoleReporter {
             System.out.println("  " + Messages.text(language, "Load before: ", "Önce yüklenmesi gerekenler: ")
                     + String.join(", ", descriptor.loadbefore()));
         }
+        if (descriptor.bootstrapper() != null) {
+            System.out.println("  " + Messages.text(language, "Bootstrapper: ", "Bootstrapper sınıfı: ")
+                    + descriptor.bootstrapper());
+        }
+        if (descriptor.loader() != null) {
+            System.out.println("  " + Messages.text(language, "Plugin loader: ", "Eklenti yükleyicisi: ")
+                    + descriptor.loader());
+        }
+        for (var dependency : descriptor.paperDependencies()) {
+            System.out.println("  " + Messages.text(language, "Paper dependency: ", "Paper bağımlılığı: ")
+                    + dependency.name() + " [" + dependency.section() + ", load=" + dependency.load()
+                    + ", required=" + dependency.required()
+                    + ", join-classpath=" + dependency.joinClasspath() + "]");
+        }
     }
 
     static int printFinalResult(Language language, PluginValidationReport report) {

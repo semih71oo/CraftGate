@@ -116,7 +116,9 @@ public final class CraftGate {
                 report.jar().readable(), localize(report.jar().message(), language));
 
         PluginYmlResult pluginYml = report.pluginYml();
-        ConsoleReporter.printCheck(language, "plugin.yml", pluginYml.valid(),
+        String metadataFile = pluginYml.metadataFile() == null
+                ? "plugin.yml / paper-plugin.yml" : pluginYml.metadataFile();
+        ConsoleReporter.printCheck(language, metadataFile, pluginYml.valid(),
                 pluginYml.valid()
                         ? (Messages.text(language, "Required metadata is valid.", "Gerekli bilgiler doğru."))
                         : localize(String.join(" ", pluginYml.errors()), language));
