@@ -54,6 +54,10 @@ public final class SuspiciousApiScanner {
         }
     }
 
+    static SuspiciousApiScanResult scan(JarFile jarFile) {
+        return scan(jarFile, DEFAULT_LIMITS);
+    }
+
     static SuspiciousApiScanResult scan(JarFile jarFile, ScanLimits limits) {
         List<SuspiciousApiScanResult.Finding> findings = new ArrayList<>();
         int scanned = 0;
