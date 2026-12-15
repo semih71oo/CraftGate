@@ -373,7 +373,7 @@ public final class CraftGate {
         }
         String label = language == Language.TURKISH ? "Şüpheli API taraması" : "Suspicious API scan";
         String status = switch (scan.status()) {
-            case CLEAN -> language == Language.TURKISH ? "CLEAN - mevcut göstergeler bulunmadı" : "CLEAN - no current indicators found";
+            case CLEAN -> language == Language.TURKISH ? "CLEAN - yüksek önem seviyeli gösterge bulunmadı" : "CLEAN - no high-severity indicators found";
             case SUSPICIOUS -> language == Language.TURKISH ? "İNCELEME GEREKLİ - şüpheli API referansları bulundu" : "REVIEW REQUIRED - sensitive API references found";
             case INCONCLUSIVE -> language == Language.TURKISH ? "TAMAMLANAMADI - tarama kesin sonuca ulaşmadı" : "INCONCLUSIVE - scan could not finish";
             case SKIPPED -> "";
