@@ -166,7 +166,10 @@ final class JsonReportWriter {
         json.append("    {\n");
         field(json, "id", quote("suspicious_api_references"), true, 3);
         field(json, "status", quote(status), true, 3);
-        field(json, "severity", quote(clean ? "INFO" : "WARNING"), true, 3);
+        String severity = clean ? "INFO"
+                : scan.status() == SuspiciousApiScanResult.Status.SUSPICIOUS
+                ? scan.highestSeverity().name() : "WARNING";
+        field(json, "severity", quote(severity), true, 3);
         field(json, "message", quote(scan.message()), true, 3);
         field(json, "remediation", quote("Manually review each listed API reference in context; an API reference alone is not proof of malicious behavior."), false, 3);
         json.append("    }").append(comma ? "," : "").append("\n");

@@ -24,13 +24,17 @@ final class ConsoleReporter {
             }
             String label = Messages.text(language, "Suspicious API scan", "Şüpheli API taraması");
             String status = switch (scan.status()) {
-                case CLEAN -> Messages.text(language, "CLEAN - no high-severity indicators found", "CLEAN - yüksek önem seviyeli gösterge bulunmadı");
-                case SUSPICIOUS -> Messages.text(language, "REVIEW REQUIRED - sensitive API references found", "İNCELEME GEREKLİ - şüpheli API referansları bulundu");
+                case CLEAN -> Messages.text(language, "CLEAN - no medium- or high-severity indicators found", "CLEAN - orta veya yüksek önem seviyeli gösterge bulunmadı");
+                case SUSPICIOUS -> Messages.text(language, "REVIEW REQUIRED - medium/high-severity indicators found", "İNCELEME GEREKLİ - orta/yüksek önem seviyeli göstergeler bulundu");
                 case INCONCLUSIVE -> Messages.text(language, "INCONCLUSIVE - scan could not finish", "TAMAMLANAMADI - tarama kesin sonuca ulaşmadı");
                 case SKIPPED -> "";
             };
-            String severity = scan.status() == io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.CLEAN
-                    ? "INFO" : "WARNING";
+            String severity = switch (scan.status()) {
+                case CLEAN -> "INFO";
+                case SUSPICIOUS -> scan.highestSeverity().name();
+                case INCONCLUSIVE -> "WARNING";
+                case SKIPPED -> "INFO";
+            };
             System.out.println("[" + severity + "] " + label + ": " + status);
             System.out.println("  " + scan.message());
             System.out.println("  " + (Messages.text(language, "Classes inspected: ", "İncelenen sınıf sayısı: "))

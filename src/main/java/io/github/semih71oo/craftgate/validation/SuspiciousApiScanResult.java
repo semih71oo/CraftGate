@@ -21,7 +21,12 @@ public record SuspiciousApiScanResult(
     }
 
     public enum Severity {
-        HIGH, INFO
+        INFO, MEDIUM, HIGH
+    }
+
+    public Severity highestSeverity() {
+        return findings.stream().map(Finding::severity)
+                .max(Enum::compareTo).orElse(Severity.INFO);
     }
 
     public record Finding(

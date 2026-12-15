@@ -318,6 +318,55 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void suspiciousResourceNameProducesMediumSeverityAndSuspiciousStatus() throws IOException {
+        Path jar = createJarWithResources("assets/backdoor.txt");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream().anyMatch(f ->
+                f.ruleId().equals("SUSPICIOUS_RESOURCE_NAME")
+                        && f.severity() == SuspiciousApiScanResult.Severity.MEDIUM));
+    }
+
+    @Test
+    void executableFileTypeProducesMediumSeverityAndSuspiciousStatus() throws IOException {
+        Path jar = createJarWithResources("payload/installer.exe");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream().anyMatch(f ->
+                f.ruleId().equals("SUSPICIOUS_FILE_TYPE")
+                        && f.severity() == SuspiciousApiScanResult.Severity.MEDIUM));
+    }
+
+    @Test
+    void nestedJarFileTypeProducesMediumSeverityAndSuspiciousStatus() throws IOException {
+        Path jar = createJarWithResources("lib/dependency.jar");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream().anyMatch(f ->
+                f.ruleId().equals("SUSPICIOUS_FILE_TYPE")
+                        && f.severity() == SuspiciousApiScanResult.Severity.MEDIUM));
+    }
+
+    @Test
+    void reflectionAndUrlReferencesRemainInformationalAndClean() throws IOException {
+        Path jar = createJar(classWithConstants(
+                "java/lang/reflect/Method", "java/net/URL"));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
+        assertTrue(result.findings().stream().allMatch(f ->
+                f.severity() == SuspiciousApiScanResult.Severity.INFO));
+        assertTrue(result.message().contains("Only informational findings"));
+    }
+
+    @Test
     void stopsWhenArchiveEntryLimitIsExceeded() throws IOException {
         Path jar = createJarWithEntries("one.txt", "two.txt", "three.txt");
         SuspiciousApiScanner.ScanLimits limits =

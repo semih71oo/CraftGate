@@ -129,18 +129,19 @@ public final class SuspiciousApiScanner {
             return inconclusive(scanned, findings, "The archive could not be fully inspected.");
         }
 
-        boolean highSeverityFinding = findings.stream()
-                .anyMatch(finding -> finding.severity() == SuspiciousApiScanResult.Severity.HIGH);
+        boolean actionableFinding = findings.stream()
+                .anyMatch(finding -> finding.severity().compareTo(
+                        SuspiciousApiScanResult.Severity.MEDIUM) >= 0);
         return new SuspiciousApiScanResult(
-                highSeverityFinding ? SuspiciousApiScanResult.Status.SUSPICIOUS
+                actionableFinding ? SuspiciousApiScanResult.Status.SUSPICIOUS
                         : SuspiciousApiScanResult.Status.CLEAN,
                 scanned,
                 findings,
-                highSeverityFinding
-                        ? "High-severity indicators were found and need manual review."
+                actionableFinding
+                        ? "Medium- or high-severity indicators were found and need manual review."
                         : findings.isEmpty()
                         ? "No indicators from the current static checks were found. This is not proof of safety."
-                        : "Only informational indicators were found; they do not independently mark the scan suspicious.");
+                        : "Only informational findings were found; no medium- or high-severity indicators were detected.");
     }
 
     private static void inspect(
@@ -268,6 +269,8 @@ public final class SuspiciousApiScanner {
         SuspiciousApiScanResult.Severity severity = switch (id) {
             case "PROCESS_EXECUTION", "PROCESS_BUILDER", "DYNAMIC_CLASS_LOADING",
                     "NATIVE_LIBRARY_LOADING" -> SuspiciousApiScanResult.Severity.HIGH;
+            case "SUSPICIOUS_RESOURCE_NAME", "SUSPICIOUS_FILE_TYPE" ->
+                    SuspiciousApiScanResult.Severity.MEDIUM;
             default -> SuspiciousApiScanResult.Severity.INFO;
         };
         findings.add(new SuspiciousApiScanResult.Finding(
