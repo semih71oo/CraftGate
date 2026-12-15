@@ -7,13 +7,13 @@ It performs read-only checks and never loads or executes classes from the inspec
 ## Current checks
 
 - Verifies that the JAR archive can be read.
-- Finds and parses the root-level \`plugin.yml\`.
+- Finds and parses the root-level `plugin.yml`.
 - Validates optional `depend`, `softdepend`, and `loadbefore` lists, including malformed entries, duplicates, self-dependencies, and required/optional overlap.
-- Checks the required \`name\`, \`version\`, and \`main\` metadata.
-- Validates an optional, quoted Paper \`api-version\` using the documented numeric \`major.minor\` or \`major.minor.patch\` format (starting at 1.13). If omitted, reports the legacy-metadata warning without failing validation.
+- Checks the required `name`, `version`, and `main` metadata.
+- Validates an optional, quoted Paper `api-version` using the documented numeric `major.minor` or `major.minor.patch` format (starting at 1.13). If omitted, reports the legacy-metadata warning without failing validation.
 - Checks whether the declared main-class file exists in the JAR.
 - Reads Java class-file headers and reports the highest bytecode version among root-level classes.
-- Excludes \`META-INF/versions/\` entries when determining the base bytecode version of multi-release JARs.
+- Excludes `META-INF/versions/` entries when determining the base bytecode version of multi-release JARs.
 - Optionally compares the detected bytecode requirement with a selected server Java version.
 
 - Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
@@ -41,29 +41,37 @@ JSON check entries include `severity` and a practical `remediation` suggestion. 
 
 ## Build
 
-With Gradle 8.14 installed:
+The Gradle Wrapper downloads and uses the pinned Gradle 8.14 distribution, so a separate Gradle installation is not required. Java 21 or newer must be installed.
 
-\`\`\`bash
-gradle clean test distZip
-\`\`\`
+On Windows, run:
 
-The distribution ZIP is created in \`build/distributions/\`.
+```bat
+gradlew.bat clean test distZip
+```
+
+On Linux or macOS, run:
+
+```bash
+./gradlew clean test distZip
+```
+
+The distribution ZIP is created in `build/distributions/`.
 
 ## Run
 
-Extract the distribution ZIP. On Windows, use \`craftgate.bat\`:
+Extract the distribution ZIP. On Windows, use `craftgate.bat`:
 
-\`\`\`bat
+```bat
 craftgate-0.1.0-SNAPSHOT`bin`craftgate.bat
-\`\`\`
+```
 
-On Linux or macOS, use the \`craftgate\` launcher in the \`bin\` directory.
+On Linux or macOS, use the `craftgate` launcher in the `bin` directory.
 
 ## Language selection
 
 On the first launch, choose a language:
 
-\`\`\`text
+```text
 ==============================================
                   CRAFTGATE
 ==============================================
@@ -71,15 +79,15 @@ Select Language / Dil Seçin
 1. English
 2. Türkçe
 >
-\`\`\`
+```
 
-CraftGate saves the selection in the user's home directory at \`.craftgate/language\`. Future launches use the saved language automatically.
+CraftGate saves the selection in the user's home directory at `.craftgate/language`. Future launches use the saved language automatically.
 
 To change the saved language at any time, run:
 
-\`\`\`text
+```text
 craftgate --language
-\`\`\`
+```
 
 This opens the language menu again and saves the new choice.
 
@@ -87,9 +95,9 @@ This opens the language menu again and saves the new choice.
 
 After choosing a language, show the help screen:
 
-\`\`\`text
+```text
 craftgate --help
-\`\`\`
+```
 
 Create a machine-readable JSON report:
 
@@ -107,22 +115,22 @@ The JSON report uses schema version `1` and includes the overall result, individ
 
 Check a plugin against a server's Java version:
 
-\`\`\`text
+```text
 craftgate --target-java 21 plugins/example.jar
-\`\`\`
+```
 
 If you do not know the Java version or JAR path, start the guided prompts:
 
-\`\`\`text
+```text
 craftgate --target-java
-\`\`\`
+```
 
-CraftGate explains how to find the Java version with \`java -version\`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
+CraftGate explains how to find the Java version with `java -version`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
 
 The command exits with:
-- \`0\` when all requested checks pass.
-- \`1\` when validation finds a problem, including bytecode newer than the selected target.
-- \`2\` when the command arguments or interactive input are invalid.
+- `0` when all requested checks pass.
+- `1` when validation finds a problem, including bytecode newer than the selected target.
+- `2` when the command arguments or interactive input are invalid.
 
 ## Safety
 
