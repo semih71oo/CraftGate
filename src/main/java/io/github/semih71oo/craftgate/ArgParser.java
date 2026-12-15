@@ -24,7 +24,7 @@ final class ArgParser {
         }
 
         static Result error(String english, String turkish) {
-            return Result.error(english, turkish);
+            return new Result(null, null, null, false, false, true, english, turkish);
         }
 
         static Result of(Integer targetJavaVersion, String jarArgument, String jsonArgument,
@@ -85,6 +85,6 @@ final class ArgParser {
     }
 
     private static Result error(String english, String turkish) {
-        return new Result(null, null, null, false, false, true, english, turkish);
+        return Result.error(english, turkish);
     }
 }
