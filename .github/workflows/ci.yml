@@ -71,6 +71,16 @@ jobs:
       - name: Run tests and build distribution with Windows wrapper
         run: .\\gradlew.bat --no-daemon clean test distZip
 
+      - name: Upload Windows test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftgate-test-reports-windows-java-21
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          if-no-files-found: warn
+
       - name: Upload Windows distribution
         if: success()
         uses: actions/upload-artifact@v4
