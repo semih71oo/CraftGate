@@ -4,6 +4,8 @@ import io.github.semih71oo.craftgate.validation.PluginValidationReport;
 import io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult;
 import io.github.semih71oo.craftgate.validation.SeveritySummary;
 
+import java.util.Scanner;
+
 /**
  * Owns human-readable console output so the CLI coordinator stays focused on flow.
  */
@@ -222,6 +224,10 @@ static String askForJarPath(Scanner input, Language language) {
             return null;
         }
         return path;
+    }
+
+    private static void error(Language language, String english, String turkish) {
+        System.err.println(Messages.text(language, english, turkish));
     }
 
 }
