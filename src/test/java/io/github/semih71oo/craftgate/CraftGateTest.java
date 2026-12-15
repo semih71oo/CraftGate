@@ -233,7 +233,7 @@ class CraftGateTest {
         Path jar = tempDir.resolve("valid-plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
-            output.write(("name: ExamplePlugin\\nversion: 1.0.0\\nmain: com.example.Plugin\\n")
+            output.write(("name: ExamplePlugin\nversion: 1.0.0\nmain: com.example.Plugin\n")
                     .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
 
