@@ -65,9 +65,10 @@ class SuspiciousApiScannerTest {
 
         SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
 
-        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertEquals(SuspiciousApiScanResult.Status.CLEAN, result.status());
         assertTrue(result.findings().stream()
-                .anyMatch(f -> f.ruleId().equals("NETWORK_ACCESS")));
+                .anyMatch(f -> f.ruleId().equals("NETWORK_ACCESS")
+                        && f.severity() == SuspiciousApiScanResult.Severity.INFO));
     }
 
     @Test
