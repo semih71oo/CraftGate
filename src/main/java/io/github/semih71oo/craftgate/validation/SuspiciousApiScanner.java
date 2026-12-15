@@ -335,6 +335,10 @@ public final class SuspiciousApiScanner {
             int[] nameAndTypeDescriptors = new int[count];
             int[] dynamicNameAndTypes = new int[count];
             int[] modulePackageNames = new int[count];
+            int[] stringIndexes = new int[count];
+            int[] methodTypeDescriptors = new int[count];
+            int[] methodHandleKinds = new int[count];
+            int[] methodHandleReferences = new int[count];
             int[] tags = new int[count];
 
             for (int index = 1; index < count; index++) {
@@ -356,7 +360,8 @@ public final class SuspiciousApiScanner {
                         index++;
                     }
                     case 7 -> classNameIndexes[index] = input.readUnsignedShort();
-                    case 8, 16 -> input.skipNBytes(2);
+                    case 8 -> stringIndexes[index] = input.readUnsignedShort();
+                    case 16 -> methodTypeDescriptors[index] = input.readUnsignedShort();
                     case 19, 20 -> modulePackageNames[index] = input.readUnsignedShort();
                     case 9, 10, 11 -> {
                         referenceOwners[index] = input.readUnsignedShort();
@@ -370,7 +375,10 @@ public final class SuspiciousApiScanner {
                         input.skipNBytes(2);
                         dynamicNameAndTypes[index] = input.readUnsignedShort();
                     }
-                    case 15 -> input.skipNBytes(3);
+                    case 15 -> {
+                        methodHandleKinds[index] = input.readUnsignedByte();
+                        methodHandleReferences[index] = input.readUnsignedShort();
+                    }
                     default -> throw new IOException("Unknown constant-pool tag.");
                 }
             }
@@ -387,6 +395,32 @@ public final class SuspiciousApiScanner {
                     requireNonEmptyUtf8(utf8, nameAndTypeDescriptors[index]);
                 } else if (tags[index] == 17 || tags[index] == 18) {
                     requireTag(tags, dynamicNameAndTypes[index], 12);
+                } else if (tags[index] == 8) {
+                    requireTag(tags, stringIndexes[index], 1);
+                } else if (tags[index] == 16) {
+                    requireTag(tags, methodTypeDescriptors[index], 1);
+                    requireNonEmptyUtf8(utf8, methodTypeDescriptors[index]);
+                } else if (tags[index] == 15) {
+                    int kind = methodHandleKinds[index];
+                    int reference = methodHandleReferences[index];
+                    if (kind < 1 || kind > 9 || reference <= 0 || reference >= tags.length) {
+                        throw new IOException("Invalid method-handle constant-pool reference.");
+                    }
+                    int expectedTag = switch (kind) {
+                        case 1, 2, 3, 4 -> 9;
+                        case 5, 8 -> 10;
+                        case 6, 7 -> -1;
+                        case 9 -> 11;
+                        default -> throw new IOException("Invalid method-handle reference kind.");
+                    };
+                    if (expectedTag == -1) {
+                        if (tags[reference] != 10
+                                && !(majorVersion >= 52 && tags[reference] == 11)) {
+                            throw new IOException("Invalid method-handle method reference.");
+                        }
+                    } else {
+                        requireTag(tags, reference, expectedTag);
+                    }
                 } else if (tags[index] == 19 || tags[index] == 20) {
                     int nameIndex = modulePackageNames[index];
                     requireTag(tags, nameIndex, 1);
