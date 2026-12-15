@@ -12,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
@@ -52,12 +51,16 @@ public final class PluginYmlReader {
     }
 
     static PluginYmlResult read(JarFile jarFile) {
+        return read(ArchiveInspection.inspect(jarFile), jarFile);
+    }
+
+    static PluginYmlResult read(ArchiveInspection inspection, JarFile jarFile) {
+        if (!inspection.result().readable()) {
+            return failure(false, "The JAR archive is not readable.");
+        }
         try {
             JarEntry pluginYml = null;
-            Enumeration<JarEntry> entries = jarFile.entries();
-    
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
+            for (JarEntry entry : inspection.entries()) {
                 if (PLUGIN_YML.equals(entry.getName()) && !entry.isDirectory()) {
                     if (pluginYml != null) {
                         return failure(true, "The archive contains more than one root-level plugin.yml entry. Keep exactly one plugin.yml file at the JAR root.");

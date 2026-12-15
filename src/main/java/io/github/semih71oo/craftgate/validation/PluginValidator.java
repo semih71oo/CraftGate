@@ -9,8 +9,9 @@ import java.util.jar.JarFile;
 /**
  * Runs the read-only validation checks for a Paper plugin JAR.
  *
- * A valid archive is opened once and the same JarFile handle is shared by
- * the individual checks. No classes from the inspected JAR are loaded or executed.
+ * The archive is opened once and its entry metadata is enumerated once into
+ * an immutable snapshot shared by the individual checks. No classes from the
+ * inspected JAR are loaded or executed.
  */
 public final class PluginValidator {
 
@@ -27,13 +28,14 @@ public final class PluginValidator {
         }
 
         try (JarFile jarFile = new JarFile(path.toFile(), false)) {
-            JarValidationResult jarResult = JarValidator.validate(path, jarFile);
+            ArchiveInspection inspection = ArchiveInspection.inspect(jarFile);
+            JarValidationResult jarResult = JarValidator.validate(path, inspection);
             if (!jarResult.readable()) {
                 return skipped(jarResult);
             }
 
-            SuspiciousApiScanResult suspiciousApiScan = SuspiciousApiScanner.scan(jarFile);
-            PluginYmlResult pluginYmlResult = PluginYmlReader.read(jarFile);
+            SuspiciousApiScanResult suspiciousApiScan = SuspiciousApiScanner.scan(inspection, jarFile);
+            PluginYmlResult pluginYmlResult = PluginYmlReader.read(inspection, jarFile);
             if (!pluginYmlResult.valid()) {
                 return new PluginValidationReport(
                         jarResult,
@@ -43,9 +45,9 @@ public final class PluginValidator {
                         suspiciousApiScan);
             }
 
-            MainClassResult mainClassResult = MainClassChecker.check(jarFile, pluginYmlResult.descriptor());
+            MainClassResult mainClassResult = MainClassChecker.check(inspection, pluginYmlResult.descriptor());
             BytecodeVersionResult bytecodeVersionResult =
-                    BytecodeVersionChecker.check(jarFile, mainClassResult, targetJavaVersion);
+                    BytecodeVersionChecker.check(inspection, jarFile, mainClassResult, targetJavaVersion);
 
             return new PluginValidationReport(
                     jarResult, pluginYmlResult, mainClassResult, bytecodeVersionResult, suspiciousApiScan);

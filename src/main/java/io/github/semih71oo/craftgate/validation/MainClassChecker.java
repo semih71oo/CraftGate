@@ -28,6 +28,13 @@ public final class MainClassChecker {
     }
 
     static MainClassResult check(JarFile jarFile, PluginDescriptor descriptor) {
+        return check(ArchiveInspection.inspect(jarFile), descriptor);
+    }
+
+    static MainClassResult check(ArchiveInspection inspection, PluginDescriptor descriptor) {
+        if (!inspection.result().readable()) {
+            return new MainClassResult(false, null, "The JAR archive is not readable.");
+        }
         if (descriptor == null || descriptor.main() == null || descriptor.main().isBlank()) {
             return new MainClassResult(false, null,
                     "A valid plugin.yml main field is required for this check. Add the fully qualified main class name to plugin.yml.");
@@ -40,7 +47,9 @@ public final class MainClassChecker {
         }
 
         try {
-            JarEntry entry = jarFile.getJarEntry(classEntry);
+            JarEntry entry = inspection.entries().stream()
+                    .filter(candidate -> candidate.getName().equals(classEntry))
+                    .findFirst().orElse(null);
             if (entry == null || entry.isDirectory()) {
                 return new MainClassResult(false, classEntry,
                         "The declared main class was not found in the JAR: " + classEntry

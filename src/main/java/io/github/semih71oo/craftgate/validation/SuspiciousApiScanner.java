@@ -6,7 +6,6 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -59,15 +58,25 @@ public final class SuspiciousApiScanner {
     }
 
     static SuspiciousApiScanResult scan(JarFile jarFile, ScanLimits limits) {
+        return scan(ArchiveInspection.inspect(jarFile), jarFile, limits);
+    }
+
+    static SuspiciousApiScanResult scan(ArchiveInspection inspection, JarFile jarFile) {
+        return scan(inspection, jarFile, DEFAULT_LIMITS);
+    }
+
+    static SuspiciousApiScanResult scan(
+            ArchiveInspection inspection, JarFile jarFile, ScanLimits limits) {
+        if (!inspection.result().readable()) {
+            return inconclusive(0, List.of(), "The archive could not be fully inspected.");
+        }
         List<SuspiciousApiScanResult.Finding> findings = new ArrayList<>();
         int scanned = 0;
         int scannedEntries = 0;
         long totalBytes = 0;
 
         try {
-            Enumeration<JarEntry> entries = jarFile.entries();
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
+            for (JarEntry entry : inspection.entries()) {
                 if (++scannedEntries > limits.maxEntries()) {
                     return inconclusive(scanned, findings,
                             "The archive-entry safety limit was reached; the scan is incomplete.");

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Enumeration;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
@@ -47,6 +46,15 @@ public final class BytecodeVersionChecker {
 
     static BytecodeVersionResult check(
             JarFile jarFile, MainClassResult mainClass, Integer targetJavaVersion) {
+        return check(ArchiveInspection.inspect(jarFile), jarFile, mainClass, targetJavaVersion);
+    }
+
+    static BytecodeVersionResult check(
+            ArchiveInspection inspection, JarFile jarFile,
+            MainClassResult mainClass, Integer targetJavaVersion) {
+        if (!inspection.result().readable()) {
+            return BytecodeVersionResult.skipped("The JAR archive is not readable.");
+        }
         if (targetJavaVersion != null && (targetJavaVersion < 8 || targetJavaVersion > 99)) {
             return BytecodeVersionResult.skipped(
                     "Target Java version must be between 8 and 99. Choose the Java version used by the server you are targeting.");
@@ -59,10 +67,7 @@ public final class BytecodeVersionChecker {
         try {
             int highestMajor = -1;
             String highestClass = null;
-            Enumeration<JarEntry> entries = jarFile.entries();
-
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
+            for (JarEntry entry : inspection.entries()) {
                 String name = entry.getName();
                 if (entry.isDirectory()
                         || !name.endsWith(".class")
