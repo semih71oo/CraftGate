@@ -32,6 +32,18 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void detectsModernJavaHttpClientReferences() throws IOException {
+        Path jar = createJar(classWithConstants(
+                "java/net/http/HttpClient", "java/net/http/HttpRequest"));
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.SUSPICIOUS, result.status());
+        assertTrue(result.findings().stream()
+                .anyMatch(f -> f.ruleId().equals("NETWORK_ACCESS")));
+    }
+
+    @Test
     void reportsCleanWhenNoCurrentIndicatorsArePresent() throws IOException {
         Path jar = createJar(classWithConstants("com/example/Plugin", "onEnable"));
 
