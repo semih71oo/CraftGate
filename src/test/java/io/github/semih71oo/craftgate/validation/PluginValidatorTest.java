@@ -91,6 +91,30 @@ class PluginValidatorTest {
         assertFalse(report.valid());
     }
 
+    @Test
+    void validatesPaperNativeOnlyJarWithoutRequiringPluginYml() throws IOException {
+        Path jar = temporaryDirectory.resolve("paper-native-only.jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("paper-plugin.yml"));
+            output.write(("name: NativePaperPlugin\\nversion: '1.0'\\nmain: com.example.NativeMain\\n"
+                    + "dependencies:\\n  server:\\n    Metrics:\\n      required: false\\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+            output.putNextEntry(new JarEntry("com/example/NativeMain.class"));
+            output.write(classHeader(65));
+            output.closeEntry();
+        }
+
+        PluginValidationReport report = PluginValidator.validate(jar, 21);
+
+        assertTrue(report.jar().readable());
+        assertTrue(report.pluginYml().valid(), String.join("; ", report.pluginYml().errors()));
+        assertEquals("paper-plugin.yml", report.pluginYml().metadataFile());
+        assertTrue(report.mainClass().found(), report.mainClass().message());
+        assertTrue(report.bytecodeVersion().readable(), report.bytecodeVersion().message());
+        assertTrue(report.valid());
+    }
+
     private Path createPluginJarWithSuspiciousResource() throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-suspicious-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {

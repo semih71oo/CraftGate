@@ -194,6 +194,93 @@ class PluginYmlReaderTest {
         assertTrue(result.errors().get(0).contains("1 MiB size limit"));
     }
 
+    @Test
+    void readsPaperNativeDescriptorAndStructuredDependencies() throws IOException {
+        Path jar = createPaperDescriptorJar("""
+                name: NativePaperPlugin
+                version: '2.0'
+                main: example.paper.Main
+                api-version: '26.3'
+                bootstrapper: example.paper.Bootstrap
+                loader: example.paper.Loader
+                dependencies:
+                  bootstrap:
+                    RegistryPlugin:
+                      load: BEFORE
+                      required: true
+                      join-classpath: false
+                  server:
+                    Metrics:
+                      load: AFTER
+                      required: false
+                """);
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertTrue(result.valid(), String.join("; ", result.errors()));
+        assertEquals("paper-plugin.yml", result.metadataFile());
+        assertEquals("NativePaperPlugin", result.descriptor().name());
+        assertEquals("example.paper.Bootstrap", result.descriptor().bootstrapper());
+        assertEquals("example.paper.Loader", result.descriptor().loader());
+        assertEquals(2, result.descriptor().paperDependencies().size());
+        assertEquals(new PaperPluginDependency("bootstrap", "RegistryPlugin",
+                "BEFORE", true, false), result.descriptor().paperDependencies().get(0));
+        assertEquals(new PaperPluginDependency("server", "Metrics",
+                "AFTER", false, true), result.descriptor().paperDependencies().get(1));
+        assertTrue(result.descriptor().depend().isEmpty());
+    }
+
+    @Test
+    void selectsPaperNativeDescriptorWhenBothFormatsArePresent() throws IOException {
+        Path jar = temporaryDirectory.resolve("both-descriptors-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("plugin.yml"));
+            output.write("name: BukkitFormat\\nversion: '1.0'\\nmain: example.bukkit.Main\\n"
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+            output.putNextEntry(new JarEntry("paper-plugin.yml"));
+            output.write("name: PaperFormat\\nversion: '2.0'\\nmain: example.paper.Main\\n"
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+        }
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertTrue(result.valid(), String.join("; ", result.errors()));
+        assertEquals("paper-plugin.yml", result.metadataFile());
+        assertEquals("PaperFormat", result.descriptor().name());
+    }
+
+    @Test
+    void rejectsMalformedPaperDependencyOptions() throws IOException {
+        Path jar = createPaperDescriptorJar("""
+                name: NativePaperPlugin
+                version: '1.0'
+                main: example.paper.Main
+                dependencies:
+                  server:
+                    Metrics:
+                      load: SIDEWAYS
+                      required: yes-maybe
+                """);
+
+        PluginYmlResult result = PluginYmlReader.read(jar);
+
+        assertFalse(result.valid());
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("load")));
+        assertTrue(result.errors().stream().anyMatch(error -> error.contains("required")));
+    }
+
+    private Path createPaperDescriptorJar(String yaml) throws IOException {
+        Path jar = temporaryDirectory.resolve("paper-descriptor-" + System.nanoTime() + ".jar");
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("paper-plugin.yml"));
+            output.write(yaml.getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+        }
+        return jar;
+    }
+
     private Path createJar(String pluginYml) throws IOException {
         Path jar = temporaryDirectory.resolve("plugin-" + System.nanoTime() + ".jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
