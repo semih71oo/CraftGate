@@ -118,7 +118,7 @@ You can combine JSON output with the target Java check:
 craftgate --target-java 21 --json reports/example.json plugins/example.jar
 ```
 
-The JSON report uses schema version `1` and includes the overall result, individual check statuses and messages, parsed plugin metadata, bytecode details, and explicit limitations. It also includes a `severitySummary` object with counts of `critical`, `warning`, and `info` checks. Security-review data is provided in `securityReviewStatus` and `securityScan`, including scan status, inspected class count, findings, and limitations. CraftGate writes UTF-8 JSON and refuses to use the scanned JAR itself as the report destination. The report contains static-analysis results only; a passing result is not a security audit or a runtime guarantee.
+The JSON report uses schema version `1` and includes the overall result, individual check statuses and messages, parsed plugin metadata, bytecode details, and explicit limitations. It also includes a `severitySummary` object with counts of validation checks labeled `critical`, `warning`, and `info`; this summary does not replace the individual scanner finding severities. Security-review data is provided in `securityReviewStatus` and `securityScan`, including scan status, inspected class count, findings, and limitations. Each `securityScan.findings` entry carries its own `INFO`, `MEDIUM`, or `HIGH` severity. CraftGate writes UTF-8 JSON and refuses to use the scanned JAR itself as the report destination. The report contains static-analysis results only; a passing result is not a security audit or a runtime guarantee.
 
 Check a plugin against a server's Java version:
 
