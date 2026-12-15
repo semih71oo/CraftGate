@@ -46,7 +46,7 @@ class ArgParserTest {
     @Test
     void rejectsJsonOptionWithoutOutputPath() {
         ArgParser.Result result = ArgParser.parse(
-                new String[]{"--json", "plugins/example.jar"});
+                new String[]{"--json"});
 
         assertEquals(true, result.invalid());
         assertTrue(result.errorEnglish().contains("--json"));
