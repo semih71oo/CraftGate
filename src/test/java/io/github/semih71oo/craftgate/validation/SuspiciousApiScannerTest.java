@@ -505,8 +505,20 @@ class SuspiciousApiScannerTest {
         }
 
         byte[] archive = Files.readAllBytes(jar);
-        int dataOffset = 30 + entryName.getBytes(StandardCharsets.UTF_8).length;
-        archive[dataOffset] ^= 0x01;
+        int centralDirectoryOffset = -1;
+        for (int index = 0; index <= archive.length - 4; index++) {
+            if ((archive[index] & 0xff) == 0x50
+                    && (archive[index + 1] & 0xff) == 0x4b
+                    && (archive[index + 2] & 0xff) == 0x01
+                    && (archive[index + 3] & 0xff) == 0x02) {
+                centralDirectoryOffset = index;
+                break;
+            }
+        }
+        if (centralDirectoryOffset < 0) {
+            throw new IOException("ZIP central directory entry was not found.");
+        }
+        archive[centralDirectoryOffset + 16] ^= 0x01;
         Files.write(jar, archive);
         return jar;
     }
