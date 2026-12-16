@@ -136,7 +136,7 @@ class JsonReportWriterTest {
         assertTrue(json.contains("\"id\": \"suspicious_api_references\""));
         assertTrue(json.contains("\"status\": \"INCONCLUSIVE\""));
         assertTrue(json.contains("\"severity\": \"WARNING\""));
-        assertTrue(json.contains("\"result\": \"PASS\""));
+        assertTrue(json.contains("\"result\": \"FAIL\""));
     }
 
     @Test
