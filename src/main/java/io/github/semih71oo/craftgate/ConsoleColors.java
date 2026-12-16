@@ -1,12 +1,17 @@
 package io.github.semih71oo.craftgate;
 
+import java.util.Locale;
+import java.util.Map;
+
 /**
  * Small ANSI styling helper for interactive terminals.
- * Colors are disabled when output is redirected or NO_COLOR is set.
+ *
+ * <p>Colors are disabled when output is redirected, {@code NO_COLOR} is set, or {@code TERM}
+ * is {@code dumb}. On Windows they are enabled only for terminals that advertise ANSI support.
  */
 final class ConsoleColors {
     private static final boolean ENABLED =
-            System.console() != null && System.getenv("NO_COLOR") == null;
+            shouldEnable(System.console() != null, System.getenv(), System.getProperty("os.name", ""));
 
     private ConsoleColors() {
     }
@@ -46,10 +51,42 @@ final class ConsoleColors {
         };
     }
 
-    private static String style(String code, String value) {
-        if (!ENABLED || value == null || value.isEmpty()) {
+    static boolean shouldEnable(boolean interactiveTerminal, Map<String, String> environment, String osName) {
+        if (!interactiveTerminal || environment.containsKey("NO_COLOR")) {
+            return false;
+        }
+
+        String term = environment.get("TERM");
+        if (term != null && "dumb".equalsIgnoreCase(term.trim())) {
+            return false;
+        }
+
+        boolean windows = osName != null && osName.toLowerCase(Locale.ROOT).startsWith("windows");
+        return !windows || windowsTerminalSupportsAnsi(environment);
+    }
+
+    private static boolean windowsTerminalSupportsAnsi(Map<String, String> environment) {
+        return isPresent(environment.get("WT_SESSION"))
+                || isPresent(environment.get("ANSICON"))
+                || isEnabled(environment.get("ConEmuANSI"));
+    }
+
+    private static boolean isPresent(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static boolean isEnabled(String value) {
+        return value != null && "ON".equalsIgnoreCase(value.trim());
+    }
+
+    static String format(boolean enabled, String code, String value) {
+        if (!enabled || value == null || value.isEmpty()) {
             return value;
         }
         return "\u001B[" + code + "m" + value + "\u001B[0m";
+    }
+
+    private static String style(String code, String value) {
+        return format(ENABLED, code, value);
     }
 }
