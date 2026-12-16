@@ -163,6 +163,12 @@ The command exits with:
 - `1` when validation finds a problem, including bytecode newer than the selected target.
 - `2` when the command arguments or interactive input are invalid.
 
+`--help`, `-h`, and `--yardim` print the help screen and exit with `0`. Starting CraftGate without a JAR path, or with an unknown option, also prints the help screen but exits with `2` because the command was not usable as written.
+
+## Colored output
+
+CraftGate uses ANSI colors only in interactive terminals. Colors are disabled when output is redirected, when `NO_COLOR` is set, or when `TERM=dumb`. On Windows, colors are enabled only when the terminal advertises ANSI support through `WT_SESSION`, `ANSICON`, or `ConEmuANSI=ON`; a plain Command Prompt displays uncolored text.
+
 ## Safety
 
 CraftGate inspects archive entries and metadata only. It does not load or execute plugin classes. A successful result means only that the current checks passed; it is not a security audit.
