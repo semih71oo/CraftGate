@@ -54,12 +54,12 @@ jobs:
           test -x "$LAUNCHER"
           export HOME="$PWD/build/readme-fixture/home"
 
-          printf '1\\n' | "$LAUNCHER" --help
-          printf '2\\n' | "$LAUNCHER" --language
+          printf '1\n' | "$LAUNCHER" --help
+          printf '2\n' | "$LAUNCHER" --language
           "$LAUNCHER" --json reports/readme-basic.json "$FIXTURE"
           "$LAUNCHER" --target-java 21 --json reports/readme-target-java.json "$FIXTURE"
           "$LAUNCHER" --target-java 21 "$FIXTURE"
-          printf '21\\n%s\\n' "$FIXTURE" | "$LAUNCHER" --target-java
+          printf '21\n%s\n' "$FIXTURE" | "$LAUNCHER" --target-java
 
           jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \
             reports/readme-basic.json >/dev/null
