@@ -62,22 +62,10 @@ jobs:
             | sha256sum --check
 
           curl --fail --location --retry 3 \
-            --user-agent 'CraftGate/0.1.0 (https://github.com/semih71oo/CraftGate)' \
-            'https://api.modrinth.com/v2/project/luckperms/version?loaders=%5B%22paper%22%5D' \
-            --output build/real-plugin-fixtures/luckperms-versions.json
-          echo "Available LuckPerms versions from Modrinth:"
-          jq -r '.[].version_number' build/real-plugin-fixtures/luckperms-versions.json | head -40
-          LP_MATCH_COUNT="$(jq '[.[] | select(.version_number | endswith("5.5.95-bukkit"))] | length' build/real-plugin-fixtures/luckperms-versions.json)"
-          test "$LP_MATCH_COUNT" = "1"
-          LP_VERSION='[.[] | select(.version_number == "v5.5.95-bukkit")][0]'
-          LP_SHA512="$(jq -er "${LP_VERSION} | .files[] | select(.primary == true) | .hashes.sha512" build/real-plugin-fixtures/luckperms-versions.json)"
-          LP_URL="$(jq -er "${LP_VERSION} | .files[] | select(.primary == true) | .url" build/real-plugin-fixtures/luckperms-versions.json)"
-          echo "Modrinth hash algorithms: $(jq -r "${LP_VERSION} | .files[] | select(.primary == true) | .hashes | keys | join(\" ,\")" build/real-plugin-fixtures/luckperms-versions.json)"
-          [[ "$LP_SHA512" =~ ^[a-fA-F0-9]{128}$ ]]
-          curl --fail --location --retry 3 "$LP_URL" \
+            'https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar' \
             --output build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
-          echo "$LP_SHA512  build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar" \
-            | sha512sum --check
+          echo "f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf  build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar" \
+            | sha256sum --check
           echo "Raw api-version line from downloaded LuckPerms plugin.yml:"
           unzip -p build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar plugin.yml \
             | grep -n '^api-version:'
