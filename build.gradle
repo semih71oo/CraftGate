@@ -82,13 +82,15 @@ distZipTask.configure {
 tasks.named('startScripts') {
     doLast {
         File windowsLauncher = new File(outputDir, "${application.applicationName}.bat")
-        windowsLauncher.setText('''@echo off
-setlocal
-set "APP_HOME=%~dp0.."
-set "CLASSPATH=%APP_HOME%\lib\*"
-java %JAVA_OPTS% -cp "%CLASSPATH%" io.github.semih71oo.craftgate.CraftGate %*
-exit /b %ERRORLEVEL%
-''', 'UTF-8')
+        List<String> launcherLines = [
+                '@echo off',
+                'setlocal',
+                'set "APP_HOME=%~dp0.."',
+                'set "CLASSPATH=%APP_HOME%\\lib\\*"',
+                'java %JAVA_OPTS% -cp "%CLASSPATH%" io.github.semih71oo.craftgate.CraftGate %*',
+                'exit /b %ERRORLEVEL%'
+        ]
+        windowsLauncher.setText(launcherLines.join(System.lineSeparator()) + System.lineSeparator(), 'UTF-8')
 
         if (!windowsLauncher.isFile() || windowsLauncher.length() == 0
                 || !windowsLauncher.getText('UTF-8').contains('io.github.semih71oo.craftgate.CraftGate')) {
