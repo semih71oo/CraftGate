@@ -28,7 +28,10 @@ final class JsonReportWriter {
         field(json, "schemaVersion", "1", true, 1);
         field(json, "tool", quote("CraftGate"), true, 1);
         field(json, "file", quote(jar.toAbsolutePath().normalize().toString()), true, 1);
-        field(json, "result", quote(report.valid() ? "PASS" : "FAIL"), true, 1);
+        String overallResult = !report.valid() ? "FAIL"
+                : report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SUSPICIOUS
+                ? "REVIEW" : "PASS";
+        field(json, "result", quote(overallResult), true, 1);
         field(json, "securityReviewStatus", quote(report.suspiciousApiScan().status().name()), true, 1);
 
         boolean hasTargetCompatibility = report.bytecodeVersion().targetCompatibilityMessage() != null;
