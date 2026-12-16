@@ -13,6 +13,7 @@ import java.util.jar.JarFile;
 public final class JarValidator {
 
     private static final int MAX_ENTRIES = 50_000;
+    static final long MAX_ARCHIVE_BYTES = 512L * 1024 * 1024;
 
     private JarValidator() {
     }
@@ -35,6 +36,8 @@ public final class JarValidator {
             return new JarValidationResult(false,
                     "No file path was provided. Select the plugin .jar file you want to inspect.");
         }
+        JarValidationResult sizeResult = checkArchiveFileSize(path, MAX_ARCHIVE_BYTES);
+        if (sizeResult != null) return sizeResult;
         if (!Files.isRegularFile(path)) {
             return new JarValidationResult(false,
                     "The path is not a regular file. Check that you selected an existing plugin .jar file, not a folder.");
@@ -67,6 +70,26 @@ public final class JarValidator {
                         "The file is empty. Rebuild or download the plugin JAR, then scan the new file.");
             }
             return inspection.result();
+        } catch (IOException | SecurityException exception) {
+            return unreadableResult();
+        }
+    }
+
+
+    static JarValidationResult checkArchiveFileSize(Path path, long maxBytes) {
+        if (maxBytes < 1) {
+            throw new IllegalArgumentException("The maximum archive size must be positive.");
+        }
+        if (path == null || !Files.isRegularFile(path)) {
+            return null;
+        }
+        try {
+            long size = Files.size(path);
+            if (size > maxBytes) {
+                return new JarValidationResult(false,
+                        "The JAR archive exceeds the configured compressed file-size limit. Use a smaller, trusted plugin JAR.");
+            }
+            return null;
         } catch (IOException | SecurityException exception) {
             return unreadableResult();
         }

@@ -27,6 +27,9 @@ public final class PluginValidator {
             return skipped(JarValidator.validate(path));
         }
 
+        JarValidationResult sizeResult = JarValidator.checkArchiveFileSize(path, JarValidator.MAX_ARCHIVE_BYTES);
+        if (sizeResult != null) return skipped(sizeResult);
+
         try (JarFile jarFile = new JarFile(path.toFile(), false)) {
             ArchiveInspection inspection = ArchiveInspection.inspect(jarFile);
             JarValidationResult jarResult = JarValidator.validate(path, inspection);

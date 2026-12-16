@@ -49,6 +49,10 @@ public final class SuspiciousApiScanner {
         if (jarPath == null) {
             return inconclusive(0, List.of(), "No JAR file path was provided; the security scan could not be started.");
         }
+        JarValidationResult sizeResult = JarValidator.checkArchiveFileSize(jarPath, JarValidator.MAX_ARCHIVE_BYTES);
+        if (sizeResult != null) {
+            return inconclusive(0, List.of(), sizeResult.message());
+        }
         try (JarFile jarFile = new JarFile(jarPath.toFile(), false)) {
             return scan(jarFile, limits);
         } catch (IOException | SecurityException exception) {
