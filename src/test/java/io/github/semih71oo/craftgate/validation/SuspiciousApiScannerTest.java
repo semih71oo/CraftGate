@@ -19,6 +19,15 @@ class SuspiciousApiScannerTest {
     Path tempDir;
 
     @Test
+    void reportsInconclusiveWhenJarPathIsNull() {
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan((Path) null);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertEquals(0, result.scannedClasses());
+        assertTrue(result.message().contains("No JAR file path was provided"));
+    }
+
+    @Test
     void acceptsModernConstantPoolTagsOnSupportedClassVersions() throws IOException {
         Path jar = createJar(classWithModernConstantPool(65));
 
