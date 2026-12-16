@@ -19,6 +19,10 @@ and this project uses semantic versioning.
 - Automated CI coverage for Java 21, Java 24, and Windows wrapper compatibility.
 - Contribution guidance, issue templates, an Apache License 2.0, and a security vulnerability reporting policy.
 
+### Fixed
+- Windows consoles without advertised ANSI support display plain text instead of raw ANSI escape sequences.
+- Terminal colors respect interactive-console detection, `NO_COLOR`, and `TERM=dumb`.
+
 ### Security
 - Scanned plugin classes are inspected as archive data; CraftGate does not load or execute them.
 - Static findings are heuristic indicators and are not a malware verdict or proof that a plugin is safe.
