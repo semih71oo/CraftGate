@@ -69,12 +69,17 @@ jobs:
           jq -r '.[].version_number' build/real-plugin-fixtures/luckperms-versions.json | head -40
           LP_MATCH_COUNT="$(jq '[.[] | select(.version_number | endswith("5.5.95-bukkit"))] | length' build/real-plugin-fixtures/luckperms-versions.json)"
           test "$LP_MATCH_COUNT" = "1"
-          LP_URL="$(jq -er '[.[] | select(.version_number | endswith("5.5.95-bukkit"))][0].files[] | select(.primary == true) | .url' build/real-plugin-fixtures/luckperms-versions.json)"
-          LP_SHA256="$(jq -er '[.[] | select(.version_number | endswith("5.5.95-bukkit"))][0].files[] | select(.primary == true) | .hashes.sha256' build/real-plugin-fixtures/luckperms-versions.json)"
+          LP_VERSION='[.[] | select(.version_number == "v5.5.95-bukkit")][0]'
+          LP_SHA512="$(jq -er "${LP_VERSION} | .files[] | select(.primary == true) | .hashes.sha512" build/real-plugin-fixtures/luckperms-versions.json)"
+          LP_URL="$(jq -er "${LP_VERSION} | .files[] | select(.primary == true) | .url" build/real-plugin-fixtures/luckperms-versions.json)"
+          echo "Modrinth hash algorithms: $(jq -r "${LP_VERSION} | .files[] | select(.primary == true) | .hashes | keys | join(\" ,\")" build/real-plugin-fixtures/luckperms-versions.json)"
+          [[ "$LP_SHA512" =~ ^[a-fA-F0-9]{128}$ ]]
           curl --fail --location --retry 3 "$LP_URL" \
             --output build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
-          echo "$LP_SHA256  build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar" \
-            | sha256sum --check
+          echo "$LP_SHA512  build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar" \
+            | sha512sum --check
+          echo "Computed LuckPerms SHA-256 (to pin after independent SHA-512 verification):"
+          sha256sum build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
 
       - name: Inspect real plugin JARs without executing plugin code
         shell: bash
