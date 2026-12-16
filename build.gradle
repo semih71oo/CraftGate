@@ -85,7 +85,7 @@ tasks.named('startScripts') {
         windowsLauncher.setText('''@echo off
 setlocal
 set "APP_HOME=%~dp0.."
-set "CLASSPATH=%APP_HOME%\\lib\\*"
+set "CLASSPATH=%APP_HOME%\lib\*"
 java %JAVA_OPTS% -cp "%CLASSPATH%" io.github.semih71oo.craftgate.CraftGate %*
 exit /b %ERRORLEVEL%
 ''', 'UTF-8')
