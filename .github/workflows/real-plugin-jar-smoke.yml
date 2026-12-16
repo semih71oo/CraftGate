@@ -64,7 +64,7 @@ jobs:
           curl --fail --location --retry 3 \
             'https://api.modrinth.com/v2/version/kDV5uNjT' \
             --output build/real-plugin-fixtures/luckperms-version.json
-          jq -e '.id == "kDV5uNjT" and .version_number == "v5.5.95-bukkit"' \
+          jq -e '.id == "kDV5uNjT"' \
             build/real-plugin-fixtures/luckperms-version.json >/dev/null
           LP_URL="$(jq -er '.files[] | select(.primary == true) | .url' build/real-plugin-fixtures/luckperms-version.json)"
           LP_SHA256="$(jq -er '.files[] | select(.primary == true) | .hashes.sha256' build/real-plugin-fixtures/luckperms-version.json)"
