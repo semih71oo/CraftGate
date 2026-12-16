@@ -111,7 +111,7 @@ class JsonReportWriterTest {
 
         assertTrue(json.contains("\"warnings\": ["));
         assertTrue(json.contains("should be quoted"));
-        assertTrue(json.contains("\"result\": \"PASS\""));
+        assertTrue(json.contains("\"result\": \"REVIEW\""));
     }
 
     @Test
