@@ -66,7 +66,7 @@ The distribution ZIP is created in `build/distributions/`.
 
 ## Run
 
-Extract the distribution ZIP. On Windows, use `craftgate.bat`:
+Extract the distribution ZIP. On Windows, use `CraftGate.bat`:
 
 ```bat
 CraftGate-0.1.0\bin\CraftGate.bat
