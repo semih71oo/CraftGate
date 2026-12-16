@@ -48,6 +48,15 @@ The dedicated GitHub Actions workflow compiles a small plugin against the curren
 
 The workflow runs on relevant source changes and pull requests, and can also be started manually from the GitHub Actions page.
 
+## Published third-party plugin smoke tests
+
+A separate GitHub Actions workflow downloads checksum-verified, version-pinned Paper plugin fixtures from their publishers and scans them with CraftGate:
+
+- [EssentialsX 2.22.0](https://github.com/EssentialsX/Essentials/releases/tag/2.22.0)
+- [LuckPerms 5.5.95 Bukkit/Paper build](https://modrinth.com/plugin/luckperms/versions)
+
+The workflow checks that each archive is readable, required metadata and its declared main class pass validation, and a JSON security-review report is produced. It does not start a Minecraft server or load/execute either plugin. Network access is used only by the CI workflow to obtain the pinned test fixtures; CraftGate's actual scan remains local and read-only. These two fixtures are compatibility smoke tests, not an exhaustive audit or proof that either plugin is safe.
+
 ## Requirements
 
 - Java 21 or newer to run CraftGate.

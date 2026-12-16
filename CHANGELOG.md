@@ -8,6 +8,7 @@ and this project uses semantic versioning.
 ## [0.1.0] - Unreleased
 
 ### Added
+- Added CI smoke coverage against checksum-verified EssentialsX and LuckPerms Paper plugin JAR fixtures; plugin code is not executed.
 - Read-only validation for Bukkit-compatible `plugin.yml` and Paper-native `paper-plugin.yml` descriptors.
 - Validation for required plugin metadata, declared main classes, dependency declarations, and supported Paper API-version syntax.
 - Java bytecode compatibility checks, including multi-release JAR handling and preview-feature reporting.
