@@ -199,4 +199,23 @@ class JsonReportWriterTest {
         assertTrue(json.contains("not proof of safety"));
     }
 
+
+    @Test
+    void doesNotReportPassWhenLegacyReportSkippedTheSecurityScan() {
+        PluginDescriptor descriptor = new PluginDescriptor(
+                "LegacyPlugin", "1.0", "example.Main", "1.20",
+                List.of(), List.of(), List.of());
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(true, descriptor, List.of()),
+                new MainClassResult(true, "example/Main.class", "Found."),
+                new BytecodeVersionResult(true, 65, "21", null, null, "Readable.", null));
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("\\"securityReviewStatus\\": \\"SKIPPED\\""));
+        assertTrue(json.contains("\\"result\\": \\"REVIEW\\""));
+        assertTrue(!json.contains("\\"result\\": \\"PASS\\""));
+    }
+
 }
