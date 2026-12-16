@@ -213,9 +213,9 @@ class JsonReportWriterTest {
 
         String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
 
-        assertTrue(json.contains("\\"securityReviewStatus\\": \\"SKIPPED\\""));
-        assertTrue(json.contains("\\"result\\": \\"REVIEW\\""));
-        assertTrue(!json.contains("\\"result\\": \\"PASS\\""));
+        assertTrue(json.contains("\"securityReviewStatus\": \"SKIPPED\""));
+        assertTrue(json.contains("\"result\": \"REVIEW\""));
+        assertTrue(!json.contains("\"result\": \"PASS\""));
     }
 
 }
