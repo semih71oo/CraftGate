@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.zip.CRC32;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +38,17 @@ class SuspiciousApiScannerTest {
         assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
         assertEquals(0, result.scannedClasses());
         assertTrue(result.message().contains("could not be fully inspected"));
+    }
+
+    @Test
+    void reportsInconclusiveWhenClassEntryHasCrcMismatch() throws IOException {
+        Path jar = createJarWithCorruptedStoredClass();
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertEquals(1, result.scannedClasses());
+        assertTrue(result.message().contains("failed ZIP CRC validation"));
     }
 
     @Test
@@ -471,6 +483,31 @@ class SuspiciousApiScannerTest {
             output.write(new byte[]{1, 2, 3});
             output.closeEntry();
         }
+        return jar;
+    }
+
+    private Path createJarWithCorruptedStoredClass() throws IOException {
+        Path jar = tempDir.resolve("crc-mismatch-" + System.nanoTime() + ".jar");
+        String entryName = "com/example/Sample.class";
+        byte[] classBytes = classWithPlainText("com/example/Sample");
+        CRC32 crc = new CRC32();
+        crc.update(classBytes);
+
+        JarEntry entry = new JarEntry(entryName);
+        entry.setMethod(JarEntry.STORED);
+        entry.setSize(classBytes.length);
+        entry.setCompressedSize(classBytes.length);
+        entry.setCrc(crc.getValue());
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(entry);
+            output.write(classBytes);
+            output.closeEntry();
+        }
+
+        byte[] archive = Files.readAllBytes(jar);
+        int dataOffset = 30 + entryName.getBytes(StandardCharsets.UTF_8).length;
+        archive[dataOffset] ^= 0x01;
+        Files.write(jar, archive);
         return jar;
     }
 
