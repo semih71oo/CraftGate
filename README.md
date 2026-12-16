@@ -20,7 +20,7 @@ It performs read-only checks and never loads or executes classes from the inspec
 - Detects Java preview-feature class files and reports their exact Java-release and `--enable-preview` requirement; it does not assume the server has preview flags enabled.
 
 - Performs a static suspicious-API review by inspecting Java class-file constant-pool references for process execution, dynamic class loading, reflection, network access, and native-library loading.
-- Reviews archive entry names for suspicious resource-name indicators and executable, script, or nested-archive file extensions.
+- Reviews archive entry names for suspicious resource-name indicators, executable/script/nested-archive file extensions, and unsafe absolute or parent-traversal paths that may escape an extraction directory in other tools.
 
 When a JAR contains `paper-plugin.yml`, CraftGate uses that file as the primary descriptor for its Paper-targeted checks. If both descriptor files are present, `plugin.yml` is not independently validated by this version; CraftGate does not claim that the Bukkit-compatible metadata is also valid. Paper's native plugin format is documented by PaperMC as experimental and is not a drop-in replacement for `plugin.yml`. See the [Paper plugins documentation](https://docs.papermc.io/paper/dev/getting-started/paper-plugins/).
 
