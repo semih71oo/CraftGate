@@ -205,7 +205,7 @@ class CraftGateTest {
         }
 
         String text = output.toString(StandardCharsets.UTF_8);
-        assertTrue(text.contains("Suspicious API scan: CLEAN"));
+        assertTrue(text.contains("Suspicious API scan: CLEAN - no medium- or high-severity indicators found"));
         assertTrue(text.contains("RESULT: PASS"));
     }
 
@@ -222,7 +222,7 @@ class CraftGateTest {
         }
 
         String text = output.toString(StandardCharsets.UTF_8);
-        assertTrue(text.contains("[MEDIUM] Suspicious API scan: REVIEW REQUIRED"));
+        assertTrue(text.contains("[MEDIUM] Suspicious API scan: REVIEW REQUIRED - medium/high-severity indicators found"));
         assertTrue(text.contains("[MEDIUM] [SUSPICIOUS_RESOURCE_NAME]"));
         assertTrue(text.contains("not proof of malware"));
         assertTrue(text.contains("RESULT: BASE CHECKS PASS"));
