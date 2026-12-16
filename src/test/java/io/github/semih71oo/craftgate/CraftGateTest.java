@@ -23,6 +23,10 @@ class CraftGateTest {
         return tempDir.resolve("config").resolve("language");
     }
 
+    private String stripAnsi(String value) {
+        return value.replaceAll("\u001B\\[[0-9;]*m", "");
+    }
+
     private int run(String[] args, String input) {
         return CraftGate.run(args, new Scanner(input), preference());
     }
@@ -204,7 +208,7 @@ class CraftGateTest {
             System.setOut(originalOut);
         }
 
-        String text = output.toString(StandardCharsets.UTF_8);
+        String text = stripAnsi(output.toString(StandardCharsets.UTF_8));
         assertTrue(text.contains("Suspicious API scan: CLEAN - no medium- or high-severity indicators found"));
         assertTrue(text.contains("RESULT: PASS"));
     }
@@ -221,7 +225,7 @@ class CraftGateTest {
             System.setOut(originalOut);
         }
 
-        String text = output.toString(StandardCharsets.UTF_8);
+        String text = stripAnsi(output.toString(StandardCharsets.UTF_8));
         assertTrue(text.contains("[MEDIUM] Suspicious API scan: REVIEW REQUIRED - medium/high-severity indicators found"));
         assertTrue(text.contains("[MEDIUM] [SUSPICIOUS_RESOURCE_NAME]"));
         assertTrue(text.contains("not proof of malware"));
