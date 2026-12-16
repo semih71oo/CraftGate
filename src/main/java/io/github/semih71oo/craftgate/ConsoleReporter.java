@@ -248,6 +248,13 @@ final class ConsoleReporter {
         System.out.println(Messages.text(language, "JSON report saved: ", "JSON raporu kaydedildi: ") + jsonPath);
     }
 
+    static void printPluginWarnings(Language language, java.util.List<String> warnings) {
+        for (String warning : warnings) {
+            System.out.println("[WARNING] api-version: " + Messages.text(language, warning,
+                    "Tırnaksız sayısal api-version uyumluluk için kabul edildi; sürümün yanlış yorumlanmaması için tırnak içine alın."));
+        }
+    }
+
     static void printPluginDescriptor(Language language, PluginDescriptor descriptor) {
         if (descriptor == null) {
             return;

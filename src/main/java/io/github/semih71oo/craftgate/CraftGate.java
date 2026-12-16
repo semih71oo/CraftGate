@@ -124,6 +124,7 @@ public final class CraftGate {
                         : localize(String.join(" ", pluginYml.errors()), language));
 
         ConsoleReporter.printPluginDescriptor(language, pluginYml.descriptor());
+        ConsoleReporter.printPluginWarnings(language, pluginYml.warnings());
 
         ConsoleReporter.printCheck(language, Messages.text(language, "Main class", "Ana sınıf"),
                 report.mainClass().found(), localize(report.mainClass().message(), language));

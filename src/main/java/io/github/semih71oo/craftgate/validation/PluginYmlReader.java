@@ -4,10 +4,16 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.DumperOptions;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeTuple;
+import org.yaml.snakeyaml.nodes.ScalarNode;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,17 +130,20 @@ public final class PluginYmlReader {
 
         try {
             Yaml yaml = new Yaml(new SafeConstructor(options));
-            Object loaded = yaml.load(new String(content, StandardCharsets.UTF_8));
+            String yamlText = new String(content, StandardCharsets.UTF_8);
+            Node rootNode = yaml.compose(new StringReader(yamlText));
+            Object loaded = yaml.load(yamlText);
 
             if (!(loaded instanceof Map<?, ?> values)) {
                 return failure(true, "plugin.yml must contain a YAML mapping at its root. Start with key-value entries such as name: ExamplePlugin.");
             }
 
             List<String> errors = new ArrayList<>();
+            List<String> warnings = new ArrayList<>();
             String name = requiredString(values, "name", errors);
             String version = requiredString(values, "version", errors);
             String main = requiredString(values, "main", errors);
-            String apiVersion = optionalApiVersion(values, errors);
+            String apiVersion = optionalApiVersion(values, rootNode, errors, warnings);
             List<String> depend = optionalStringList(values, "depend", errors);
             List<String> softdepend = optionalStringList(values, "softdepend", errors);
             List<String> loadbefore = optionalStringList(values, "loadbefore", errors);
@@ -147,34 +156,64 @@ public final class PluginYmlReader {
             addOverlapErrors(depend, softdepend, errors);
 
             if (!errors.isEmpty()) {
-                return new PluginYmlResult(true, null, errors);
+                return new PluginYmlResult(true, null, errors, PLUGIN_YML, warnings);
             }
 
             return new PluginYmlResult(true,
-                    new PluginDescriptor(name, version, main, apiVersion, depend, softdepend, loadbefore), List.of());
+                    new PluginDescriptor(name, version, main, apiVersion, depend, softdepend, loadbefore),
+                    List.of(), PLUGIN_YML, warnings);
         } catch (YAMLException exception) {
             return failure(true, "plugin.yml contains invalid or unsupported YAML. Check YAML indentation, colons, quotes, and list formatting.");
         }
     }
 
 
-    private static String optionalApiVersion(Map<?, ?> values, List<String> errors) {
-        if (!values.containsKey("api-version")) {
+    private static String optionalApiVersion(Map<?, ?> values, Node rootNode,
+                                              List<String> errors, List<String> warnings) {
+        if (!values.containsKey("api-version")) return null;
+        Node apiVersionNode = mappingValue(rootNode, "api-version");
+        if (!(apiVersionNode instanceof ScalarNode scalar)) {
+            errors.add("Field 'api-version' must be a quoted numeric version string such as '1.20.5'.");
             return null;
         }
 
         Object value = values.get("api-version");
-        if (!(value instanceof String text) || text.isBlank()) {
-            errors.add("Optional field 'api-version' must be a quoted version string such as '1.20.5'.");
-            return null;
+        String version;
+        if (scalar.getScalarStyle() == DumperOptions.ScalarStyle.PLAIN) {
+            String raw = scalar.getValue().trim();
+            if (!(value instanceof Number)) {
+                errors.add("Field 'api-version' must be quoted unless it is a canonical unquoted numeric version such as 1.13.");
+                return null;
+            }
+            if (!raw.matches("[0-9]{1,6}\\.[0-9]{1,6}")) {
+                errors.add("Unquoted numeric 'api-version' must use major.minor format. Quote versions with three components.");
+                return null;
+            }
+            try {
+                String serverReads = Double.toString(Double.parseDouble(raw));
+                if (!serverReads.equals(raw)) {
+                    errors.add("Unquoted api-version '" + raw + "' is interpreted by YAML as '" + serverReads
+                            + "'; quote it to preserve the intended version.");
+                    return null;
+                }
+            } catch (NumberFormatException exception) {
+                errors.add("Field 'api-version' must use a valid numeric version.");
+                return null;
+            }
+            version = raw;
+            warnings.add("Unquoted numeric api-version is accepted for compatibility, but should be quoted to preserve the intended version.");
+        } else {
+            if (!(value instanceof String text) || text.isBlank()) {
+                errors.add("Optional field 'api-version' must be a quoted version string such as '1.20.5'.");
+                return null;
+            }
+            version = text.trim();
         }
 
-        String version = text.trim();
         if (!version.matches("[0-9]{1,6}\\.[0-9]{1,6}(\\.[0-9]{1,6})?")) {
             errors.add("Field 'api-version' must use major.minor or major.minor.patch numeric format.");
             return null;
         }
-
         String[] parts = version.split("\\.");
         int major = Integer.parseInt(parts[0]);
         int minor = Integer.parseInt(parts[1]);
@@ -182,8 +221,17 @@ public final class PluginYmlReader {
             errors.add("Field 'api-version' must be 1.13 or newer.");
             return null;
         }
-
         return version;
+    }
+
+    private static Node mappingValue(Node rootNode, String key) {
+        if (!(rootNode instanceof MappingNode mapping)) return null;
+        for (NodeTuple tuple : mapping.getValue()) {
+            if (tuple.getKeyNode() instanceof ScalarNode keyNode && key.equals(keyNode.getValue())) {
+                return tuple.getValueNode();
+            }
+        }
+        return null;
     }
 
     private static List<String> optionalStringList(Map<?, ?> values, String key, List<String> errors) {

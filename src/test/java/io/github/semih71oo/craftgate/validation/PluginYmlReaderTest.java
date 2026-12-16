@@ -133,10 +133,51 @@ class PluginYmlReaderTest {
     }
 
     @Test
-    void rejectsMalformedTooOldAndUnquotedApiVersions() throws IOException {
-        for (String apiVersion : List.of("'latest'", "'1.12'", "'1.20.5.1'", "26.3")) {
-            Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\n"
-                    + "api-version: " + apiVersion + "\n");
+    void acceptsLuckPermsStyleUnquotedCanonicalNumericApiVersion() throws IOException {
+        Path jar = createJar("name: LuckPerms\nversion: '5.5.95'\nmain: net.luckperms.platform.bukkit.LPBukkitPlugin\napi-version: 1.13\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertTrue(result.valid(), String.join("; ", result.errors()));
+        assertEquals("1.13", result.descriptor().apiVersion());
+        assertEquals(1, result.warnings().size());
+        assertTrue(result.warnings().get(0).contains("should be quoted"));
+    }
+
+    @Test
+    void rejectsLossyUnquotedApiVersions() throws IOException {
+        for (String apiVersion : List.of("1.20", "1.10")) {
+            Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\napi-version: " + apiVersion + "\n");
+            PluginYmlResult result = PluginYmlReader.read(jar);
+            assertFalse(result.valid(), "Expected lossy api-version " + apiVersion + " to be rejected");
+            assertTrue(result.errors().stream().anyMatch(error -> error.contains("interpreted by YAML as")));
+        }
+    }
+
+    @Test
+    void acceptsCanonicalUnquotedLaterApiVersionWithWarning() throws IOException {
+        Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\napi-version: 26.3\n");
+        PluginYmlResult result = PluginYmlReader.read(jar);
+        assertTrue(result.valid(), String.join("; ", result.errors()));
+        assertEquals("26.3", result.descriptor().apiVersion());
+        assertEquals(1, result.warnings().size());
+    }
+
+    @Test
+    void keepsQuotedThreePartApiVersionAndRejectsUnquotedThreePartValue() throws IOException {
+        Path quoted = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\napi-version: '1.20.5'\n");
+        PluginYmlResult quotedResult = PluginYmlReader.read(quoted);
+        assertTrue(quotedResult.valid(), String.join("; ", quotedResult.errors()));
+        assertEquals("1.20.5", quotedResult.descriptor().apiVersion());
+
+        Path unquoted = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\napi-version: 1.20.5\n");
+        PluginYmlResult unquotedResult = PluginYmlReader.read(unquoted);
+        assertFalse(unquotedResult.valid());
+        assertTrue(unquotedResult.errors().stream().anyMatch(error -> error.contains("must be quoted")));
+    }
+
+    @Test
+    void rejectsMalformedTooOldBooleanAndStructuredApiVersions() throws IOException {
+        for (String apiVersion : List.of("'latest'", "'1.12'", "'1.20.5.1'", "true", "[1.20]", "{major: 1}")) {
+            Path jar = createJar("name: ExamplePlugin\nversion: '1.0'\nmain: example.Main\napi-version: " + apiVersion + "\n");
             PluginYmlResult result = PluginYmlReader.read(jar);
             assertFalse(result.valid(), "Expected api-version " + apiVersion + " to be rejected");
             assertTrue(result.errors().stream().anyMatch(error -> error.contains("api-version")));

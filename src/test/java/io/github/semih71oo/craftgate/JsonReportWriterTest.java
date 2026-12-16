@@ -96,6 +96,25 @@ class JsonReportWriterTest {
     }
 
     @Test
+    void includesNonFatalPluginMetadataWarningsInJson() {
+        PluginDescriptor descriptor = new PluginDescriptor(
+                "LuckPerms", "5.5.95", "net.luckperms.platform.bukkit.LPBukkitPlugin", "1.13",
+                List.of(), List.of(), List.of());
+        PluginValidationReport report = new PluginValidationReport(
+                new JarValidationResult(true, "Readable."),
+                new PluginYmlResult(true, descriptor, List.of(), "plugin.yml",
+                        List.of("Unquoted numeric api-version is accepted for compatibility, but should be quoted to preserve the intended version.")),
+                new MainClassResult(true, "net/luckperms/platform/bukkit/LPBukkitPlugin.class", "Found."),
+                new BytecodeVersionResult(true, 65, "21", null, null, "Readable.", null));
+
+        String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
+
+        assertTrue(json.contains("\"warnings\": ["));
+        assertTrue(json.contains("should be quoted"));
+        assertTrue(json.contains("\"result\": \"PASS\""));
+    }
+
+    @Test
     void marksIncompleteSecurityScanAsInconclusiveWarningInJson() {
         var scan = new io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult(
                 io.github.semih71oo.craftgate.validation.SuspiciousApiScanResult.Status.INCONCLUSIVE,

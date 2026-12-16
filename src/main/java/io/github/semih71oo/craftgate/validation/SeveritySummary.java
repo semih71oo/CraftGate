@@ -10,10 +10,12 @@ public record SeveritySummary(int critical, int warning, int info) {
                 + (report.pluginYml().valid() ? 0 : 1)
                 + (report.mainClass().found() ? 0 : 1);
         int warning = (report.bytecodeVersion().readable() ? 0 : 1)
-                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0);
+                + (Boolean.FALSE.equals(report.bytecodeVersion().compatibleWithTarget()) ? 1 : 0)
+                + report.pluginYml().warnings().size();
         int totalChecks = 4 + (report.bytecodeVersion().targetCompatibilityMessage() != null ? 1 : 0)
                 + (report.pluginYml().descriptor() != null
-                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0);
+                && report.pluginYml().descriptor().apiVersion() == null ? 1 : 0)
+                + report.pluginYml().warnings().size();
         if (report.suspiciousApiScan().status() != SuspiciousApiScanResult.Status.SKIPPED) {
             totalChecks++;
             if (report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SUSPICIOUS

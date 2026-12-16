@@ -78,6 +78,9 @@ jobs:
             --output build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
           echo "$LP_SHA512  build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar" \
             | sha512sum --check
+          echo "Raw api-version line from downloaded LuckPerms plugin.yml:"
+          unzip -p build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar plugin.yml \
+            | grep -n '^api-version:'
           echo "Computed LuckPerms SHA-256 (to pin after independent SHA-512 verification):"
           sha256sum build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
 

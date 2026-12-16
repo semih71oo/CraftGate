@@ -139,6 +139,13 @@ final class JsonReportWriter {
         json.append("    ]\n");
         json.append("  },\n");
 
+        json.append("  \"warnings\": [\n");
+        for (int i = 0; i < report.pluginYml().warnings().size(); i++) {
+            json.append("    ").append(quote(report.pluginYml().warnings().get(i)))
+                    .append(i + 1 < report.pluginYml().warnings().size() ? "," : "").append("\n");
+        }
+        json.append("  ],\n");
+
         json.append("  \"limitations\": [\n");
         json.append("    ").append(quote("Static inspection only; plugin code is never loaded or executed.")).append(",\n");
         json.append("    ").append(quote("Sensitive API references can be legitimate and are not proof of malware.")).append(",\n");
