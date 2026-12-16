@@ -30,6 +30,7 @@ final class JsonReportWriter {
         field(json, "file", quote(jar.toAbsolutePath().normalize().toString()), true, 1);
         String overallResult = !report.valid() ? "FAIL"
                 : report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SUSPICIOUS
+                || report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SKIPPED
                 ? "REVIEW" : "PASS";
         field(json, "result", quote(overallResult), true, 1);
         field(json, "securityReviewStatus", quote(report.suspiciousApiScan().status().name()), true, 1);
