@@ -92,6 +92,7 @@ public final class SuspiciousApiScanner {
                 if (entry.isDirectory()) {
                     continue;
                 }
+                inspectArchivePath(entry.getName(), findings);
                 inspectResourceName(entry.getName(), findings);
                 inspectFileType(entry.getName(), findings);
                 if (findings.size() > limits.maxFindings()) {
@@ -219,6 +220,28 @@ public final class SuspiciousApiScanner {
             add(findings, SuspiciousApiScanResult.Severity.HIGH, "NATIVE_LIBRARY_LOADING", "Native library loading", classEntry,
                     "System.load / System.loadLibrary / Runtime.load / Runtime.loadLibrary",
                     "The class references native library loading, which requires additional trust review.");
+        }
+    }
+
+    private static void inspectArchivePath(
+            String entryName,
+            List<SuspiciousApiScanResult.Finding> findings) {
+        String portableName = entryName.replace('\\', '/');
+        boolean absolutePath = portableName.startsWith("/")
+                || portableName.matches("^[A-Za-z]:.*");
+        boolean parentTraversal = java.util.Arrays.stream(portableName.split("/", -1))
+                .anyMatch(segment -> segment.equals(".."));
+
+        if (absolutePath || parentTraversal) {
+            String evidence = absolutePath
+                    ? "absolute archive path"
+                    : "parent-directory traversal segment";
+            add(findings, SuspiciousApiScanResult.Severity.MEDIUM,
+                    "UNSAFE_ARCHIVE_PATH", "Unsafe archive entry path", entryName,
+                    evidence,
+                    "The archive entry uses an absolute or parent-traversal path. CraftGate does not extract files, "
+                            + "but extracting this archive with another tool may write outside the intended directory. "
+                            + "Review the entry and use a rebuilt archive with ordinary relative paths.");
         }
     }
 
