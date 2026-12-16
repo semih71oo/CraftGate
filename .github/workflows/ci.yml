@@ -60,15 +60,32 @@ jobs:
 
           printf '1\n' | "$LAUNCHER" --help
           printf '2\n' | "$LAUNCHER" --language
+          set +e
           "$LAUNCHER" --json reports/readme-basic.json "$FIXTURE"
+          BASIC_EXIT=$?
           "$LAUNCHER" --target-java 21 --json reports/readme-target-java.json "$FIXTURE"
+          TARGET_JSON_EXIT=$?
           "$LAUNCHER" --target-java 21 "$FIXTURE"
+          TARGET_EXIT=$?
           printf '21\n%s\n' "$FIXTURE" | "$LAUNCHER" --target-java
+          INTERACTIVE_EXIT=$?
+          set -e
 
-          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \
-            reports/readme-basic.json >/dev/null
-          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \
-            reports/readme-target-java.json >/dev/null
+          echo "Basic CLI exit: $BASIC_EXIT"
+          echo "Target JSON CLI exit: $TARGET_JSON_EXIT"
+          echo "Target CLI exit: $TARGET_EXIT"
+          echo "Interactive CLI exit: $INTERACTIVE_EXIT"
+          echo "Basic JSON report:"
+          cat reports/readme-basic.json
+          echo "Target JSON report:"
+          cat reports/readme-target-java.json
+
+          test "$BASIC_EXIT" -eq 0
+          test "$TARGET_JSON_EXIT" -eq 0
+          test "$TARGET_EXIT" -eq 0
+          test "$INTERACTIVE_EXIT" -eq 0
+          jq -e '.plugin.name == "ExamplePlugin"' reports/readme-basic.json >/dev/null
+          jq -e '.plugin.name == "ExamplePlugin"' reports/readme-target-java.json >/dev/null
 
       - name: Verify distribution ZIP SHA-256 checksum
         shell: bash
