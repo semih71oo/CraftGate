@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.zip.CRC32;
 
 /**
  * Searches Java class-file constant pools for selected sensitive API references.
@@ -112,6 +113,12 @@ public final class SuspiciousApiScanner {
                 if (classBytes == null) {
                     return inconclusive(scanned, findings,
                             "A class file exceeded the per-file size limit; the scan is incomplete.");
+                }
+                CRC32 checksum = new CRC32();
+                checksum.update(classBytes);
+                if (entry.getCrc() >= 0 && checksum.getValue() != entry.getCrc()) {
+                    return inconclusive(scanned, findings,
+                            "A class file failed ZIP CRC validation; the scan is incomplete.");
                 }
                 totalBytes += classBytes.length;
                 if (totalBytes > limits.maxTotalClassBytes()) {
