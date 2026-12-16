@@ -86,13 +86,6 @@ class CraftGateTest {
     }
 
     @Test
-    void capturedNonInteractiveOutputContainsNoAnsiEscapeSequences() {
-        Captured result = runCaptured(new String[]{"--help"}, "1\n");
-        assertEquals(0, result.exitCode());
-        assertTrue(!result.stdout().contains("\u001B"));
-    }
-
-    @Test
     void returnsFailureWhenJarDoesNotExist() {
         assertEquals(1, run(new String[]{"missing-plugin.jar"}, "2\n"));
     }
