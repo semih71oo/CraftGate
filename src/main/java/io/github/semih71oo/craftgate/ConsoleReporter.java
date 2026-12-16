@@ -35,7 +35,7 @@ final class ConsoleReporter {
                 case INCONCLUSIVE -> "WARNING";
                 case SKIPPED -> "INFO";
             };
-            System.out.println("[" + severity + "] " + label + ": " + status);
+            System.out.println(ConsoleColors.severity(severity) + " " + label + ": " + ConsoleColors.status(scan.status().name(), status));
             System.out.println("  " + scan.message());
             System.out.println("  " + (Messages.text(language, "Classes inspected: ", "İncelenen sınıf sayısı: "))
                     + scan.scannedClasses());
@@ -75,13 +75,13 @@ final class ConsoleReporter {
             } else {
                 severity = "CRITICAL";
             }
-            System.out.println("[" + severity + "] " + name + ": " + message);
+            System.out.println(ConsoleColors.severity(severity) + " " + name + ": " + message);
         }
     
     static void printHelp(Language language) {
-            System.out.println("==============================================");
-            System.out.println("                  CRAFTGATE");
-            System.out.println("==============================================");
+            System.out.println(ConsoleColors.title("=============================================="));
+            System.out.println(ConsoleColors.title("                  CRAFTGATE"));
+            System.out.println(ConsoleColors.title("=============================================="));
             if (language == Language.TURKISH) {
                 System.out.println("KOMUTLAR");
                 System.out.println("  craftgate <eklenti.jar>");
@@ -303,19 +303,19 @@ final class ConsoleReporter {
         if (report.valid()) {
             if (report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.SUSPICIOUS
                     || report.suspiciousApiScan().status() == SuspiciousApiScanResult.Status.INCONCLUSIVE) {
-                System.out.println(Messages.text(language,
+                System.out.println(ConsoleColors.warning(Messages.text(language,
                         "RESULT: BASE CHECKS PASS - Review the security scan findings separately.",
-                        "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin."));
+                        "SONUÇ: TEMEL KONTROLLER BAŞARILI - Güvenlik taramasındaki bulguları ayrıca inceleyin.")));
             } else {
-                System.out.println(Messages.text(language,
+                System.out.println(ConsoleColors.success(Messages.text(language,
                         "RESULT: PASS - No issues were found by the current checks.",
-                        "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı."));
+                        "SONUÇ: BAŞARILI - Mevcut kontrollerde sorun bulunmadı.")));
             }
             return 0;
         }
-        System.out.println(Messages.text(language,
+        System.out.println(ConsoleColors.danger(Messages.text(language,
                 "RESULT: FAIL - Review the findings above.",
-                "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin."));
+                "SONUÇ: BAŞARISIZ - Yukarıdaki bulguları inceleyin.")));
         return 1;
     }
 
