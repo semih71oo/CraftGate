@@ -140,7 +140,7 @@ class PluginValidatorTest {
 
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("plugin.yml"));
-            output.write("name: ExamplePlugin\\nversion: 1.0.0\\nmain: com.example.PluginMain\\n"
+            output.write("name: ExamplePlugin\nversion: 1.0.0\nmain: com.example.PluginMain\n"
                     .getBytes(StandardCharsets.UTF_8));
             output.closeEntry();
 
