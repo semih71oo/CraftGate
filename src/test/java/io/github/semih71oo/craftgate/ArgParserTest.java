@@ -59,4 +59,31 @@ class ArgParserTest {
         assertTrue(result.help());
         assertEquals(false, result.invalid());
     }
+
+    @Test
+    void recognizesShortAndTurkishHelpFlags() {
+        for (String flag : new String[]{"-h", "--yardim"}) {
+            ArgParser.Result result = ArgParser.parse(new String[]{flag});
+
+            assertTrue(result.help());
+            assertEquals(false, result.invalid());
+        }
+    }
+
+    @Test
+    void treatsMissingArgumentsAsInvalidUsageThatShowsHelp() {
+        ArgParser.Result result = ArgParser.parse(new String[0]);
+
+        assertTrue(result.help());
+        assertTrue(result.invalid());
+    }
+
+    @Test
+    void rejectsUnknownOptionsAndExtraHelpArguments() {
+        for (String[] args : new String[][]{{"--bogus"}, {"--help", "plugin.jar"}}) {
+            ArgParser.Result result = ArgParser.parse(args);
+
+            assertTrue(result.invalid());
+        }
+    }
 }
