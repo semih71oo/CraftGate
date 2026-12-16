@@ -28,6 +28,13 @@ The suspicious-API review is heuristic triage, not malware detection. Sensitive 
 
 API-version validation checks metadata syntax only; it does not prove that the plugin uses the declared API correctly or that it will run on a particular Paper server. Dependency checks validate metadata declared in the selected descriptor; they do not confirm that other dependency plugins are installed. Paper-native dependency options are checked for supported section names and option types, but CraftGate does not simulate Paper's load-order resolution. The bytecode check inspects class headers only; it does not analyze every possible runtime dependency or prove that a plugin will work correctly on every server. Preview-feature class files require the exact Java release that produced them and JVM preview features enabled; CraftGate treats a selected target as incompatible unless those runtime settings can be independently verified. These checks are an initial release-quality baseline, not a guarantee that a plugin is safe or will work correctly on every server.
 
+## Limitations / Sınırlamalar
+
+- CraftGate does not perform definitive malware detection and cannot guarantee that a plugin is safe. A `CLEAN` result means only that the current checks did not find indicators that require review.
+- Nested archive contents are not opened or scanned. Entries ending in `.jar` or `.zip` are flagged by their file names only; other nested-archive naming patterns such as `.jarinjar` are not currently recognized by this filename rule. A `CLEAN` result does not mean code inside a nested archive is clean.
+- Security findings are heuristic indicators based on the current rules. They can produce false positives or miss harmful behavior, and results may change as the rules evolve.
+- CraftGate inspects class-file metadata and selected constant-pool references; it does not execute plugin code, perform dynamic analysis, or prove runtime behavior.
+
 ## Finding severity
 
 CraftGate labels findings with three severity levels:
