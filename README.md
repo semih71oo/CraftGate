@@ -42,6 +42,12 @@ JSON check entries include `severity` and a practical `remediation` suggestion. 
 
 The optional Paper API compatibility workflow resolves the dynamic dependency version `26.3.build.+`. Because this is not pinned to one build, a newly published Paper build can change the resolved API and cause the workflow to fail even when CraftGate's source code has not changed.
 
+## Real Paper API integration check
+
+The dedicated GitHub Actions workflow compiles a small plugin against the current Paper API, packages the compiled class and descriptor into a real JAR, then runs CraftGate against that JAR with the matching target Java version. This verifies compatibility with the actual Paper API classpath; it does not start a Paper server or execute the plugin.
+
+The workflow runs on relevant source changes and pull requests, and can also be started manually from the GitHub Actions page.
+
 ## Requirements
 
 - Java 21 or newer to run CraftGate.
