@@ -62,10 +62,14 @@ jobs:
             | sha256sum --check
 
           curl --fail --location --retry 3 \
+            --user-agent 'CraftGate/0.1.0 (https://github.com/semih71oo/CraftGate)' \
             'https://api.modrinth.com/v2/version/kDV5uNjT' \
             --output build/real-plugin-fixtures/luckperms-version.json
-          jq -e '.id == "kDV5uNjT"' \
-            build/real-plugin-fixtures/luckperms-version.json >/dev/null
+          jq -e '
+            if .id == "kDV5uNjT" then true
+            else error("Unexpected Modrinth response: " + tojson)
+            end
+          ' build/real-plugin-fixtures/luckperms-version.json >/dev/null
           LP_URL="$(jq -er '.files[] | select(.primary == true) | .url' build/real-plugin-fixtures/luckperms-version.json)"
           LP_SHA256="$(jq -er '.files[] | select(.primary == true) | .hashes.sha256' build/real-plugin-fixtures/luckperms-version.json)"
           curl --fail --location --retry 3 "$LP_URL" \
