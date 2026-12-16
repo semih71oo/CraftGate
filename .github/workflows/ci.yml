@@ -44,9 +44,9 @@ jobs:
           public final class Main { }
           JAVA
           javac --release 21 -d build/readme-fixture/classes build/readme-fixture/src/example/Main.java
-          printf "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\napi-version: '1.20.5'\\n" \\
+          printf "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\napi-version: '1.20.5'\\n" \
             > build/readme-fixture/plugin.yml
-          jar --create --file build/readme-fixture/example-plugin.jar \\
+          jar --create --file build/readme-fixture/example-plugin.jar \
             -C build/readme-fixture/classes . -C build/readme-fixture plugin.yml
 
           LAUNCHER="build/install/CraftGate/bin/CraftGate"
@@ -61,9 +61,9 @@ jobs:
           "$LAUNCHER" --target-java 21 "$FIXTURE"
           printf '21\\n%s\\n' "$FIXTURE" | "$LAUNCHER" --target-java
 
-          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \\
+          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \
             reports/readme-basic.json >/dev/null
-          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \\
+          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \
             reports/readme-target-java.json >/dev/null
 
       - name: Verify distribution ZIP SHA-256 checksum
