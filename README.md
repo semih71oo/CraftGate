@@ -35,7 +35,7 @@ CraftGate labels findings with three severity levels:
 - `CRITICAL`: a core validation requirement failed, such as an unreadable JAR, invalid required metadata, or a missing declared main class.
 - `WARNING`: a Java bytecode or selected target-Java compatibility check needs attention. These findings describe compatibility evidence, not a confirmed security vulnerability.
 - `INFO`: a check passed or CraftGate found a low-confidence indicator, such as a reflection or networking API reference. INFO-only scanner findings do not change the scan status from `CLEAN`.
-- `MEDIUM`: a suspicious resource name or executable, script, or nested-archive file type was found. The scan status becomes `SUSPICIOUS` and the entry should be reviewed manually.
+- `MEDIUM`: a suspicious resource name, executable/script/nested-archive file type, or absolute/parent-traversal archive path was found. The scan status becomes `SUSPICIOUS` and the entry should be reviewed manually.
 - `HIGH`: a higher-risk API reference was found, such as process execution or dynamic class loading. The scan status becomes `SUSPICIOUS` and the finding requires manual review.
 
 JSON check entries include `severity` and a practical `remediation` suggestion. Severity is a prioritization aid; it is not a security score or proof that a plugin is safe or unsafe.
