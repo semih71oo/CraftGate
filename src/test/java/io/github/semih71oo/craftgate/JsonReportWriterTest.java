@@ -162,6 +162,7 @@ class JsonReportWriterTest {
         String json = JsonReportWriter.toJson(Path.of("plugin.jar"), report);
 
         assertTrue(json.contains("\"status\": \"SUSPICIOUS\""));
+        assertTrue(json.contains("\"result\": \"REVIEW\""));
         assertTrue(json.contains("\"severity\": \"MEDIUM\""));
         assertTrue(json.contains("\"ruleId\": \"SUSPICIOUS_FILE_TYPE\""));
     }
