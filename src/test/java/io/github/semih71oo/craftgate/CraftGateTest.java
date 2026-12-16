@@ -36,6 +36,62 @@ class CraftGateTest {
         assertEquals(2, run(new String[0], "2\n"));
     }
 
+    private record Captured(int exitCode, String stdout, String stderr) {
+    }
+
+    private Captured runCaptured(String[] args, String input) {
+        PrintStream originalOut = System.out;
+        PrintStream originalErr = System.err;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(out, true, StandardCharsets.UTF_8));
+            System.setErr(new PrintStream(err, true, StandardCharsets.UTF_8));
+            int exitCode = run(args, input);
+            return new Captured(exitCode, out.toString(StandardCharsets.UTF_8),
+                    err.toString(StandardCharsets.UTF_8));
+        } finally {
+            System.setOut(originalOut);
+            System.setErr(originalErr);
+        }
+    }
+
+    @Test
+    void helpAliasesPrintHelpAndExitSuccessfully() {
+        for (String flag : new String[]{"--help", "-h", "--yardim"}) {
+            Captured result = runCaptured(new String[]{flag}, "1\n");
+            assertEquals(0, result.exitCode());
+            assertTrue(result.stdout().contains("COMMANDS"));
+            assertEquals("", result.stderr());
+        }
+    }
+
+    @Test
+    void noArgumentsShowHelpAndReturnUsageError() {
+        Captured result = runCaptured(new String[0], "1\n");
+        assertEquals(2, result.exitCode());
+        assertTrue(result.stdout().contains("COMMANDS"));
+    }
+
+    @Test
+    void unknownOptionShowsHelpAndReturnsUsageError() {
+        Captured result = runCaptured(new String[]{"--bogus"}, "1\n");
+        assertEquals(2, result.exitCode());
+        assertTrue(result.stdout().contains("COMMANDS"));
+    }
+
+    @Test
+    void helpWithExtraArgumentsIsAUsageError() {
+        assertEquals(2, run(new String[]{"--help", "plugin.jar"}, "1\n"));
+    }
+
+    @Test
+    void capturedNonInteractiveOutputContainsNoAnsiEscapeSequences() {
+        Captured result = runCaptured(new String[]{"--help"}, "1\n");
+        assertEquals(0, result.exitCode());
+        assertTrue(!result.stdout().contains("\u001B"));
+    }
+
     @Test
     void returnsFailureWhenJarDoesNotExist() {
         assertEquals(1, run(new String[]{"missing-plugin.jar"}, "2\n"));
