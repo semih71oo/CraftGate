@@ -49,6 +49,28 @@ class JarValidatorTest {
     }
 
     @Test
+    void acceptsArchiveAtExactCompressedFileSizeLimit() throws IOException {
+        Path jarPath = createJarWithEntries("one.txt");
+
+        JarValidationResult result =
+                JarValidator.checkArchiveFileSize(jarPath, Files.size(jarPath));
+
+        assertTrue(result == null);
+    }
+
+    @Test
+    void rejectsArchiveOneByteAboveCompressedFileSizeLimit() throws IOException {
+        Path jarPath = createJarWithEntries("one.txt");
+        long limit = Files.size(jarPath) - 1;
+
+        JarValidationResult result = JarValidator.checkArchiveFileSize(jarPath, limit);
+
+        assertFalse(result == null);
+        assertFalse(result.readable());
+        assertTrue(result.message().contains("compressed file-size limit"));
+    }
+
+    @Test
     void rejectsArchiveWhenEntryCountLimitIsExceeded() throws IOException {
         Path jarPath = createJarWithEntries("one.txt", "two.txt");
 
