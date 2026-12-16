@@ -8,6 +8,13 @@ on:
       - 'src/test/**'
       - 'paper-api-compatibility.gradle'
       - '.github/workflows/paper-api-compatibility.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'src/main/**'
+      - 'src/test/**'
+      - 'paper-api-compatibility.gradle'
+      - '.github/workflows/paper-api-compatibility.yml'
   workflow_dispatch:
 
 permissions:
