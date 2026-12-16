@@ -34,6 +34,47 @@ jobs:
       - name: Run tests and build distribution
         run: ./gradlew --no-daemon clean test distZip
 
+      - name: Verify README CLI examples with a generated test fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/readme-fixture/src/example build/readme-fixture/classes build/readme-fixture/home reports
+          cat > build/readme-fixture/src/example/Main.java <<'JAVA'
+          package example;
+          public final class Main { }
+          JAVA
+          javac --release 21 -d build/readme-fixture/classes build/readme-fixture/src/example/Main.java
+          printf "name: ExamplePlugin\\nversion: '1.0'\\nmain: example.Main\\napi-version: '1.20.5'\\n" \\
+            > build/readme-fixture/plugin.yml
+          jar --create --file build/readme-fixture/example-plugin.jar \\
+            -C build/readme-fixture/classes . -C build/readme-fixture plugin.yml
+
+          LAUNCHER="build/install/CraftGate/bin/CraftGate"
+          FIXTURE="$PWD/build/readme-fixture/example-plugin.jar"
+          test -x "$LAUNCHER"
+          export HOME="$PWD/build/readme-fixture/home"
+
+          printf '1\\n' | "$LAUNCHER" --help
+          printf '2\\n' | "$LAUNCHER" --language
+          "$LAUNCHER" --json reports/readme-basic.json "$FIXTURE"
+          "$LAUNCHER" --target-java 21 --json reports/readme-target-java.json "$FIXTURE"
+          "$LAUNCHER" --target-java 21 "$FIXTURE"
+          printf '21\\n%s\\n' "$FIXTURE" | "$LAUNCHER" --target-java
+
+          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \\
+            reports/readme-basic.json >/dev/null
+          jq -e '.result == "PASS" and .plugin.name == "ExamplePlugin"' \\
+            reports/readme-target-java.json >/dev/null
+
+      - name: Verify distribution ZIP SHA-256 checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHECKSUM_FILE="$(find build/distributions -maxdepth 1 -name '*.zip.sha256' -print -quit)"
+          test -n "$CHECKSUM_FILE"
+          cd build/distributions
+          sha256sum --check "$(basename "$CHECKSUM_FILE")"
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4

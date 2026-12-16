@@ -96,6 +96,8 @@ CraftGate-0.1.0\bin\CraftGate.bat
 
 On Linux or macOS, use the `CraftGate` launcher in the `bin` directory.
 
+For the command examples below, run them from the extracted `bin` directory. On Windows, use `CraftGate.bat` instead of `./CraftGate`.
+
 ## Language selection
 
 On the first launch, choose a language:
@@ -115,7 +117,7 @@ CraftGate saves the selection in the user's home directory at `.craftgate/langua
 To change the saved language at any time, run:
 
 ```text
-craftgate --language
+./CraftGate --language
 ```
 
 This opens the language menu again and saves the new choice.
@@ -125,19 +127,19 @@ This opens the language menu again and saves the new choice.
 After choosing a language, show the help screen:
 
 ```text
-craftgate --help
+./CraftGate --help
 ```
 
 Create a machine-readable JSON report:
 
 ```text
-craftgate --json reports/example.json plugins/example.jar
+./CraftGate --json reports/example.json plugins/example.jar
 ```
 
 You can combine JSON output with the target Java check:
 
 ```text
-craftgate --target-java 21 --json reports/example.json plugins/example.jar
+./CraftGate --target-java 21 --json reports/example.json plugins/example.jar
 ```
 
 The JSON report uses schema version `1` and includes the overall result, individual check statuses and messages, parsed plugin metadata, bytecode details, and explicit limitations. It also includes a `severitySummary` object with counts of validation checks labeled `critical`, `warning`, and `info`; this summary does not replace the individual scanner finding severities. Security-review data is provided in `securityReviewStatus` and `securityScan`, including scan status, inspected class count, findings, and limitations. Each `securityScan.findings` entry carries its own `INFO`, `MEDIUM`, or `HIGH` severity. CraftGate writes UTF-8 JSON and refuses to use the scanned JAR itself as the report destination. The report contains static-analysis results only; a passing result is not a security audit or a runtime guarantee.
@@ -145,13 +147,13 @@ The JSON report uses schema version `1` and includes the overall result, individ
 Check a plugin against a server's Java version:
 
 ```text
-craftgate --target-java 21 plugins/example.jar
+./CraftGate --target-java 21 plugins/example.jar
 ```
 
 If you do not know the Java version or JAR path, start the guided prompts:
 
 ```text
-craftgate --target-java
+./CraftGate --target-java
 ```
 
 CraftGate explains how to find the Java version with `java -version`, then asks for the plugin JAR path. On Windows, you can drag the JAR file from File Explorer into the Command Prompt to enter its path.
