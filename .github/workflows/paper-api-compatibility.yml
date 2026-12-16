@@ -88,9 +88,9 @@ jobs:
             -C build/paper-api-fixture/classes . \
             -C build/paper-api-fixture/resources .
 
-          CRAFTGATE_LAUNCHER="$(find build/install -type f -path '*/bin/*' -perm -u+x -print -quit)"
-          if [ -z "$CRAFTGATE_LAUNCHER" ]; then
-            echo "CraftGate launcher was not found in the installed distribution."
+          CRAFTGATE_LAUNCHER="build/install/CraftGate/bin/CraftGate"
+          if [ ! -x "$CRAFTGATE_LAUNCHER" ]; then
+            echo "CraftGate Unix launcher was not found or is not executable."
             find build/install -maxdepth 4 -type f -print
             exit 1
           fi
