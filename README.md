@@ -84,7 +84,7 @@ On Linux or macOS, run:
 ./gradlew clean test distZip
 ```
 
-The distribution ZIP is created in `build/distributions/`.
+The distribution ZIP is created in `build/distributions/`. The build also writes a matching `.sha256` file beside the ZIP; verify it with `sha256sum --check` on Linux/macOS or an equivalent SHA-256 tool on Windows.
 
 ## Run
 

@@ -15,7 +15,7 @@ and this project uses semantic versioning.
 - Heuristic static review of class-file API references and archive entry names, with severity levels and explicit scan limitations.
 - JSON reports with check results, remediation guidance, severity summaries, and security-review details.
 - English and Turkish language selection, saved between launches, plus beginner-friendly command guidance.
-- Gradle distribution packages with launchers for Windows, Linux, and macOS.
+- Gradle distribution packages with launchers for Windows, Linux, and macOS, accompanied by SHA-256 checksum files.
 - Automated CI coverage for Java 21, Java 24, and Windows wrapper compatibility.
 - Contribution guidance, issue templates, an Apache License 2.0, and a security vulnerability reporting policy.
 

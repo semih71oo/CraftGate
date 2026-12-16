@@ -41,3 +41,36 @@ tasks.withType(Test).configureEach {
         showStackTraces true
     }
 }
+
+
+def distZipTask = tasks.named('distZip', Zip)
+def distZipArchive = distZipTask.flatMap { it.archiveFile }
+def distZipChecksum = distZipArchive.map { archive ->
+    new File(archive.asFile.parentFile, archive.asFile.name + '.sha256')
+}
+
+tasks.register('writeDistZipSha256') {
+    inputs.file(distZipArchive)
+    outputs.file(distZipChecksum)
+
+    doLast {
+        File archive = distZipArchive.get().asFile
+        java.security.MessageDigest digest = java.security.MessageDigest.getInstance('SHA-256')
+        archive.withInputStream { input ->
+            byte[] buffer = new byte[8192]
+            int count
+            while ((count = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, count)
+            }
+        }
+
+        String checksum = digest.digest().collect { byte value ->
+            String.format('%02x', value & 0xff)
+        }.join()
+        distZipChecksum.get().setText("${checksum}  ${archive.name}${System.lineSeparator()}", 'UTF-8')
+    }
+}
+
+distZipTask.configure {
+    finalizedBy tasks.named('writeDistZipSha256')
+}
