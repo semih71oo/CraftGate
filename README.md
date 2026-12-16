@@ -160,4 +160,4 @@ CraftGate inspects archive entries and metadata only. It does not load or execut
 
 ## License
 
-CraftGate is licensed under the [Apache License, Version 2.0](LICENSE).
+License: **Apache-2.0**. See the [Apache License, Version 2.0](LICENSE).
