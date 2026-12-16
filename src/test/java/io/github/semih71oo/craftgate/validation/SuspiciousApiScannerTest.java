@@ -28,6 +28,18 @@ class SuspiciousApiScannerTest {
     }
 
     @Test
+    void reportsInconclusiveForMalformedArchiveFile() throws IOException {
+        Path jar = tempDir.resolve("malformed-archive.jar");
+        Files.writeString(jar, "not a ZIP or JAR archive");
+
+        SuspiciousApiScanResult result = SuspiciousApiScanner.scan(jar);
+
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, result.status());
+        assertEquals(0, result.scannedClasses());
+        assertTrue(result.message().contains("could not be fully inspected"));
+    }
+
+    @Test
     void acceptsModernConstantPoolTagsOnSupportedClassVersions() throws IOException {
         Path jar = createJar(classWithModernConstantPool(65));
 

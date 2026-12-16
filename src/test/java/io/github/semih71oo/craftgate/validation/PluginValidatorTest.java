@@ -89,6 +89,7 @@ class PluginValidatorTest {
 
         assertFalse(report.jar().readable());
         assertFalse(report.bytecodeVersion().readable());
+        assertEquals(SuspiciousApiScanResult.Status.SKIPPED, report.suspiciousApiScan().status());
         assertFalse(report.valid());
     }
 
