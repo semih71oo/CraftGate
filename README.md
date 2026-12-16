@@ -142,3 +142,7 @@ The command exits with:
 ## Safety
 
 CraftGate inspects archive entries and metadata only. It does not load or execute plugin classes. A successful result means only that the current checks passed; it is not a security audit.
+
+## License
+
+CraftGate is licensed under the [Apache License, Version 2.0](LICENSE).
