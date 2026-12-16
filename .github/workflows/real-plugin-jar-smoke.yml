@@ -96,14 +96,20 @@ jobs:
           "$LAUNCHER" --target-java 25 --json reports/luckperms.json \
             build/real-plugin-fixtures/LuckPerms-5.5.95-bukkit.jar
 
-          for report in reports/essentialsx.json reports/luckperms.json; do
-            jq -e '
-              .result == "PASS"
-              and (.plugin.name | type == "string" and length > 0)
-              and ([.checks[] | select(.id == "main_class" and .status == "PASS")] | length == 1)
-              and (.securityScan.status | type == "string")
-            ' "$report" >/dev/null
-          done
+          jq -e '
+            .result == "REVIEW"
+            and .securityReviewStatus == "SUSPICIOUS"
+            and ([.checks[] | select(.id == "suspicious_api_references" and .status == "REVIEW")] | length == 1)
+            and (.plugin.name | type == "string" and length > 0)
+            and ([.checks[] | select(.id == "main_class" and .status == "PASS")] | length == 1)
+          ' reports/essentialsx.json >/dev/null
+
+          jq -e '
+            .result == "PASS"
+            and .securityReviewStatus == "CLEAN"
+            and (.plugin.name | type == "string" and length > 0)
+            and ([.checks[] | select(.id == "main_class" and .status == "PASS")] | length == 1)
+          ' reports/luckperms.json >/dev/null
 
       - name: Upload real-plugin scan reports
         if: always()
