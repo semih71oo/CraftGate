@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.zip.CRC32;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,6 +95,20 @@ class PluginValidatorTest {
     }
 
     @Test
+    void marksFullValidationInvalidWhenSecurityScanCannotVerifyClassEntryCrc() throws IOException {
+        Path jar = createPluginJarWithCorruptedAdditionalClass();
+
+        PluginValidationReport report = PluginValidator.validate(jar);
+
+        assertTrue(report.jar().readable(), report.jar().message());
+        assertTrue(report.pluginYml().valid(), String.join("; ", report.pluginYml().errors()));
+        assertTrue(report.mainClass().found(), report.mainClass().message());
+        assertTrue(report.bytecodeVersion().readable(), report.bytecodeVersion().message());
+        assertEquals(SuspiciousApiScanResult.Status.INCONCLUSIVE, report.suspiciousApiScan().status());
+        assertFalse(report.valid(), "An incomplete security scan must not produce an overall valid result.");
+    }
+
+    @Test
     void validatesPaperNativeOnlyJarWithoutRequiringPluginYml() throws IOException {
         Path jar = temporaryDirectory.resolve("paper-native-only.jar");
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
@@ -115,6 +130,76 @@ class PluginValidatorTest {
         assertTrue(report.mainClass().found(), report.mainClass().message());
         assertTrue(report.bytecodeVersion().readable(), report.bytecodeVersion().message());
         assertTrue(report.valid());
+    }
+
+    private Path createPluginJarWithCorruptedAdditionalClass() throws IOException {
+        Path jar = temporaryDirectory.resolve("plugin-crc-mismatch-" + System.nanoTime() + ".jar");
+        byte[] extraClass = classHeader(65);
+        CRC32 crc = new CRC32();
+        crc.update(extraClass);
+
+        try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
+            output.putNextEntry(new JarEntry("plugin.yml"));
+            output.write("name: ExamplePlugin\\nversion: 1.0.0\\nmain: com.example.PluginMain\\n"
+                    .getBytes(StandardCharsets.UTF_8));
+            output.closeEntry();
+
+            output.putNextEntry(new JarEntry("com/example/PluginMain.class"));
+            output.write(classHeader(65));
+            output.closeEntry();
+
+            JarEntry corruptedEntry = new JarEntry("com/example/Additional.class");
+            corruptedEntry.setMethod(JarEntry.STORED);
+            corruptedEntry.setSize(extraClass.length);
+            corruptedEntry.setCompressedSize(extraClass.length);
+            corruptedEntry.setCrc(crc.getValue());
+            output.putNextEntry(corruptedEntry);
+            output.write(extraClass);
+            output.closeEntry();
+        }
+
+        byte[] archive = Files.readAllBytes(jar);
+        int centralDirectoryOffset = -1;
+        for (int index = 0; index <= archive.length - 4; index++) {
+            if ((archive[index] & 0xff) == 0x50
+                    && (archive[index + 1] & 0xff) == 0x4b
+                    && (archive[index + 2] & 0xff) == 0x01
+                    && (archive[index + 3] & 0xff) == 0x02) {
+                centralDirectoryOffset = index;
+                break;
+            }
+        }
+        if (centralDirectoryOffset < 0) {
+            throw new IOException("ZIP central directory entry was not found.");
+        }
+        // The first central-directory entry is plugin.yml; locate the additional class entry.
+        int additionalEntryOffset = -1;
+        byte[] targetName = "com/example/Additional.class".getBytes(StandardCharsets.UTF_8);
+        for (int index = centralDirectoryOffset; index <= archive.length - targetName.length; index++) {
+            if ((archive[index] & 0xff) == 0x50
+                    && (archive[index + 1] & 0xff) == 0x4b
+                    && (archive[index + 2] & 0xff) == 0x01
+                    && (archive[index + 3] & 0xff) == 0x02
+                    && index + 46 + targetName.length <= archive.length) {
+                boolean matches = true;
+                for (int nameIndex = 0; nameIndex < targetName.length; nameIndex++) {
+                    if (archive[index + 46 + nameIndex] != targetName[nameIndex]) {
+                        matches = false;
+                        break;
+                    }
+                }
+                if (matches) {
+                    additionalEntryOffset = index;
+                    break;
+                }
+            }
+        }
+        if (additionalEntryOffset < 0) {
+            throw new IOException("Additional class central-directory entry was not found.");
+        }
+        archive[additionalEntryOffset + 16] ^= 0x01;
+        Files.write(jar, archive);
+        return jar;
     }
 
     private Path createPluginJarWithSuspiciousResource() throws IOException {
