@@ -33,6 +33,7 @@ public record PluginValidationReport(
                 && pluginYml.valid()
                 && mainClass.found()
                 && bytecodeVersion.readable()
-                && !Boolean.FALSE.equals(bytecodeVersion.compatibleWithTarget());
+                && !Boolean.FALSE.equals(bytecodeVersion.compatibleWithTarget())
+                && suspiciousApiScan.status() != SuspiciousApiScanResult.Status.INCONCLUSIVE;
     }
 }
